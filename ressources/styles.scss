@@ -54,13 +54,21 @@ body { font-family: var(--serif-texte); }
 /* ---- Largeur et marges ------------------------------------------------- */
 #quarto-content { max-width: 1280px; margin-left: auto; margin-right: auto;
                   padding-left: 80px; padding-right: 80px; }
+@media (max-width: 1199.98px) {
+  #quarto-content { padding-left: 32px; padding-right: 32px; }
+  #quarto-header .navbar { max-width: calc(100vw - 64px); }
+}
+@media (max-width: 991.98px) {
+  #quarto-content { padding-left: 8px; padding-right: 8px; }   /* la grille de Quarto a déjà ses marges */
+}
 @media (max-width: 767.98px) {
-  #quarto-content { padding-left: 24px; padding-right: 24px; }
+  #quarto-content { padding-left: 8px; padding-right: 8px; }
   body { font-size: 1.1875rem; }                       // 19 px sur téléphone
 }
 
 /* ---- Haut de page : filet d'information, bandeau, menu ----------------- */
 .presse-entete { max-width: 1280px; margin: 0 auto; padding: 18px 80px 0; }
+@media (max-width: 1199.98px) { .presse-entete { padding: 16px 32px 0; } }
 @media (max-width: 767.98px) { .presse-entete { padding: 14px 24px 0; } }
 .presse-filet-haut {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center;
