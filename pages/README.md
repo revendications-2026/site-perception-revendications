@@ -6,7 +6,7 @@ Le texte et les calculs viennent du document de classe *Doc_mere_complet.qmd*, d
 | Fichier | Page du site | Partie de Doc_mere_complet |
 |---|---|---|
 | `repondants.qmd` | Répondants | 4. Les répondants : lecture des covariables |
-| `classement.qmd` | Classement › Par ordre d'urgence | 6. Classement (+ matrice des duels, légitimité) |
+| `classement.qmd` | Classement › Par ordre d'urgence | 6. Classement des revendications par ordre d'urgence |
 | `06_bradley_terry.Rmd` | Classement › Modèle de Bradley-Terry : détail | document de classe séparé |
 | `croisements.qmd` | Selon le profil | 7. Classement selon les covariables |
 | `periode.qmd` | Période | 5. Évolution de la perception + annexes A, B, C |
