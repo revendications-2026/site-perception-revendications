@@ -1,5 +1,7 @@
 # Revendications lycéennes 2026 — étude par comparaison de paires
 
+**👉 Voir le site : https://bj9255.github.io/site-perception-revendications/**
+
 Code du site de résultats de l'étude menée dans le cadre du cours de **perception du consommateur** (M2) :
 quelles revendications du mouvement lycéen et étudiant de 2026 les répondants jugent-ils les plus urgentes ?
 
