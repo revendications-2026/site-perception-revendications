@@ -18,33 +18,26 @@ pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 ```
 
 ::: {.chiffre}
-[`r n_inscrits`]{.valeur}
-[participants ont commencé]{.etiquette}
+[`r n_inscrits`]{.valeur} [participants ont commencé]{.etiquette}
 :::
 
 ::: {.chiffre}
-[`r n_rep`]{.valeur}
-[questionnaires complets analysés]{.etiquette}
+[`r n_rep`]{.valeur} [questionnaires complets]{.etiquette}
 :::
 
 ::: {.chiffre}
-[`r format(nrow(base_complete), big.mark = " ")`]{.valeur}
-[comparaisons par paires]{.etiquette}
+[`r format(nrow(base_complete), big.mark = "\u202f")`]{.valeur} [comparaisons par paires]{.etiquette}
 :::
 
 ::: {.chiffre}
-[`r n_lyc`&nbsp;/&nbsp;`r n_etu`]{.valeur}
-[lycéen·ne·s / étudiant·e·s]{.etiquette}
+[`r n_lyc`&nbsp;/&nbsp;`r n_etu`]{.valeur} [lycéen·ne·s / étudiant·e·s]{.etiquette}
 :::
 
 ```{=html}
 </div>
 ```
 
-::: {.callout-tip appearance="simple"}
-## Résultat principal
-Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](classement.qmd).
-:::
+**Résultat principal.** Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](classement.qmd).
 
 <p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](methode.qmd)).</p>
 
