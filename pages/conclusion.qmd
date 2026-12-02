@@ -26,6 +26,6 @@ L'étude cherchait à ordonner dix revendications lycéennes et étudiantes selo
 
 **Le classement.** `r cl(g1$code[1])`, `r cl(g1$code[2])` et `r cl(g1$code[3])` forment le haut du classement ; `r cl(g1$code[9])` et `r cl(g1$code[10])` en occupent le bas ([figure du classement](classement.qmd#fig-bt-global)). `r txt_rangs`
 
-**Les profils.** Le classement `r phrase_prof` (test de permutation, la page [Selon le profil](croisements.qmd)). Ces différences sont des écarts de classement entre groupes de répondants, non des effets causaux : les variables de milieu sont corrélées entre elles, et les petits groupes sont estimés avec peu de précision.
+**Les profils.** Le classement `r phrase_prof` (test de permutation, la page [Classement](croisements.qmd)). Ces différences sont des écarts de classement entre groupes de répondants, non des effets causaux : les variables de milieu sont corrélées entre elles, et les petits groupes sont estimés avec peu de précision.
 
 **Limites.** L'échantillon est un échantillon de convenance recruté dans le mouvement et filtré sur l'adhésion aux revendications (au moins sept sur dix jugées légitimes) : le classement décrit des priorités *au sein* de personnes qui soutiennent déjà ces revendications, pas l'opinion des lycéens et étudiants en général. Les profils socio-économiques sont déclaratifs et reconstruits ; les groupes minoritaires sont petits. Les comparaisons multiples (dix revendications, plusieurs covariables) obligent à lire les différences isolées avec prudence.

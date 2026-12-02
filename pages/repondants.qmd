@@ -8,7 +8,7 @@ description: "Qui a répondu : statut, âge, lieu de résidence, milieu familial
 source("scripts/commun.R")
 ```
 
-Cette première partie décrit qui a répondu, sans encore regarder les classements : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation. Elle sert à savoir ce que l'échantillon représente avant d'interpréter le classement des revendications (la page [Classement](classement.qmd)) et ses variations selon les profils (la page [Selon le profil](croisements.qmd)).
+Cette première partie décrit qui a répondu, sans encore regarder les classements : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation. Elle sert à savoir ce que l'échantillon représente avant d'interpréter le classement des revendications (la page [Modèle mathématique](classement.qmd)) et ses variations selon les profils (la page [Classement](croisements.qmd)).
 
 L'échantillon est un échantillon de convenance, recruté sur les réseaux sociaux auprès de personnes engagées dans le mouvement : il ne représente ni l'ensemble des lycéens et étudiants, ni l'ensemble des participants au mouvement. Les comparaisons entre groupes ci-dessous décrivent les répondants, pas la population.
 

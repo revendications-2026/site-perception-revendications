@@ -25,9 +25,9 @@ MindProbe (JATOS) et se met à jour d'un clic.
 |---|---|
 | L'accueil (introduction, protocole, données et traitement) | `index.qmd` |
 | Les répondants (statut, âge, cartes, milieu, bourse, passation, synthèse) | `pages/repondants.qmd` |
-| Le classement par ordre d'urgence (Bradley-Terry, bootstrap) | `pages/classement.qmd` |
+| Le modèle mathématique : classement global (Bradley-Terry, bootstrap) | `pages/classement.qmd` |
 | Le détail du modèle de Bradley-Terry | `pages/06_bradley_terry.Rmd` |
-| Le classement selon le profil (tests, graphique interactif) | `pages/croisements.qmd` |
+| Le classement selon le profil (onglet « Classement » : tests, graphique interactif) | `pages/croisements.qmd` |
 | La période et l'engagement (+ annexes A, B, C) | `pages/periode.qmd` |
 | La frise et le graphique interactif de la période | `pages/periode_morceaux/Cinetique.Rmd`, `frise_macron_gouvernement.html` |
 | Les réponses libres (thèmes, mots-clés) | `pages/textes.qmd` |

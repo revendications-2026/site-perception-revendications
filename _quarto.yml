@@ -30,14 +30,10 @@ website:
         text: Accueil
       - href: pages/repondants.qmd
         text: Répondants
-      - text: Classement
-        menu:
-          - href: pages/classement.qmd
-            text: Par ordre d'urgence
-          - href: pages/06_bradley_terry.Rmd
-            text: "Modèle de Bradley-Terry : détail"
+      - href: pages/classement.qmd
+        text: Modèle mathématique
       - href: pages/croisements.qmd
-        text: Selon le profil
+        text: Classement
       - href: pages/periode.qmd
         text: Période
       - href: pages/textes.qmd
@@ -46,6 +42,8 @@ website:
         text: Conclusion
       - text: Annexes
         menu:
+          - href: pages/06_bradley_terry.Rmd
+            text: "Modèle de Bradley-Terry : détail"
           - href: pages/04_graphs_conso.Rmd
             text: Tableaux de synthèse
           - href: pages/methode.qmd
