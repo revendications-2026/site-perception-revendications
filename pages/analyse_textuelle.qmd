@@ -38,15 +38,12 @@ n_stat <- table(factor(reponses$statut, levels = names(couleurs_statut)))
 #| label: avertissement
 #| results: asis
 if (!analyse_figee)
-  cat("::: {.callout-warning}\n## Analyse non figée\nLe numéro de résultat JATOS est absent des données :",
+  cat("**Analyse non figée.** Le numéro de résultat JATOS est absent des données :",
       "l'analyse porte sur toutes les réponses reçues, et les commentaires ci-dessous peuvent ne plus",
-      "correspondre aux thèmes affichés.\n:::\n")
+      "correspondre aux thèmes affichés.\n\n")
 ```
 
-::: {.callout-note appearance="simple"}
-## Une analyse arrêtée au `r date_seuil`
-Contrairement au reste du site, cette page n'intègre pas les nouvelles réponses : elle porte sur les **`r n_rep` réponses** à la question ouverte reçues jusqu'au `r date_seuil`. Les thèmes ont été nommés et commentés à la lecture des réponses ; les recalculer sur de nouvelles données en changerait le découpage.
-:::
+**Une analyse arrêtée au `r date_seuil`.** Contrairement au reste du site, cette page n'intègre pas les nouvelles réponses : elle porte sur les **`r n_rep` réponses** à la question ouverte reçues jusqu'au `r date_seuil`. Les thèmes ont été nommés et commentés à la lecture des réponses ; les recalculer sur de nouvelles données en changerait le découpage.
 
 ```{r}
 #| label: traitement
