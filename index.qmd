@@ -76,6 +76,7 @@ Pour hiérarchiser les dix revendications, l'étude repose sur une comparaison p
 |---|---|
 | [Profil des répondants](pages/repondants.qmd) | Statut, âge, lieu de résidence, milieu social (covariables seules) |
 | [Classement](pages/classement.qmd) | Classement des revendications par urgence |
+| [Modèle de Bradley-Terry](pages/06_bradley_terry.Rmd) | Classement par modèle statistique, revendications distinctes, qualité d'ajustement |
 | [Revendications selon le profil](pages/croisements.qmd) | Les deux ensemble : le classement varie-t-il selon le profil ? |
 | [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
 | [Réponses libres](pages/textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |

@@ -36,3 +36,6 @@ p.maj { font-size: .85rem; color: #6b7682; text-align: left; }
 figure.figure, .cell-output-display { margin-bottom: 1.4rem; }
 .figure-caption, figcaption { color: #4a5561; font-size: .9rem; text-align: left; }
 .callout { border-radius: 10px; }
+
+/* Sommaire, menus et pied de page : jamais justifiés */
+#TOC li, nav li, .sidebar li, .dropdown-menu li, .nav-footer li { text-align: left; hyphens: none; }

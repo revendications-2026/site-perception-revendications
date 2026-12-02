@@ -6,6 +6,7 @@ project:
     - index.qmd
     - pages/repondants.qmd
     - pages/classement.qmd
+    - pages/06_bradley_terry.Rmd
     - pages/croisements.qmd
     - pages/periode.qmd
     - pages/textes.qmd
@@ -29,8 +30,12 @@ website:
         text: Accueil
       - href: pages/repondants.qmd
         text: Répondants
-      - href: pages/classement.qmd
-        text: Classement
+      - text: Classement
+        menu:
+          - href: pages/classement.qmd
+            text: Score de choix
+          - href: pages/06_bradley_terry.Rmd
+            text: Modèle de Bradley-Terry
       - href: pages/croisements.qmd
         text: Selon le profil
       - href: pages/periode.qmd

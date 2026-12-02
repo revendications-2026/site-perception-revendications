@@ -5,7 +5,8 @@ Chaque fichier correspond à une page du site (l'accueil, lui, est `index.qmd` �
 | Fichier | Page du site | Origine |
 |---|---|---|
 | `repondants.qmd` | Répondants | document de classe *Doc_mere* |
-| `classement.qmd` | Classement | nouvelle page |
+| `classement.qmd` | Classement › Score de choix | nouvelle page |
+| `06_bradley_terry.Rmd` | Classement › Modèle de Bradley-Terry | document de classe |
 | `croisements.qmd` | Selon le profil | *Doc_mere* + comparaison lycéens / étudiants |
 | `periode.qmd` | Période et engagement | *Doc_mere* + `periode_morceaux/` |
 | `textes.qmd` | Réponses libres | nouvelle page |

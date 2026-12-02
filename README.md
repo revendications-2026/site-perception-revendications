@@ -26,6 +26,7 @@ MindProbe (JATOS) et se met à jour d'un clic.
 | L'accueil (contexte, protocole, chiffres clés) | `index.qmd` |
 | Le profil des répondants (statut, âge, cartes, milieu, ACM) | `pages/repondants.qmd` |
 | Le classement des revendications | `pages/classement.qmd` |
+| Le modèle de Bradley-Terry | `pages/06_bradley_terry.Rmd` |
 | Les revendications selon le profil (statut, milieu, bourse…) | `pages/croisements.qmd` |
 | Les notes par période | `pages/periode.qmd` |
 | L'analyse détaillée par période et la frise | `pages/periode_morceaux/Analyse_mouvement_lyceen_2026.Rmd`, `Cinetique.Rmd` |

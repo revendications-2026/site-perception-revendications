@@ -34,32 +34,6 @@ score_glob <- cbind(score_glob, wilson(score_glob$n_choisie, score_glob$n_vue)) 
   mutate(rang = row_number(),
          revendication = factor(revendication, levels = rev(revendication)))
 
-# --- 2. Modèle de Bradley-Terry (régression logistique sur les paires) -------------
-# P(gauche choisie) = logistique(force[gauche] - force[droite]) ; contrainte : somme des forces = 0
-X <- matrix(0, n_essais, 10, dimnames = list(NULL, codes))
-X[cbind(seq_len(n_essais), essais_c$gauche)] <- 1
-X[cbind(seq_len(n_essais), essais_c$droite)] <- -1
-y <- as.integer(essais_c$choisi == essais_c$gauche)
-ref <- which.min(score_glob$part[order(score_glob$item)])          # référence : la moins choisie
-fit <- glm(y ~ 0 + X[, -ref], family = binomial)
-beta <- setNames(numeric(10), codes); beta[-ref] <- coef(fit)
-V <- matrix(0, 10, 10); V[-ref, -ref] <- vcov(fit)
-C <- diag(10) - 1 / 10                                              # centrage (somme nulle)
-force <- as.vector(C %*% beta); se_force <- sqrt(diag(C %*% V %*% t(C)))
-bt <- tibble(code = codes, force, se = se_force,
-             p_moy = plogis(force), p_bas = plogis(force - 1.96 * se), p_haut = plogis(force + 1.96 * se)) |>
-  mutate(revendication = factor(lib_court[code], levels = levels(score_glob$revendication)))
-rho <- cor(bt$force, score_glob$part[match(bt$code, score_glob$code)], method = "spearman")
-
-# Écarts significatifs entre revendications voisines dans le classement (test de Wald)
-bt_ord <- bt |> arrange(desc(force))
-voisins <- sapply(1:9, function(i) {
-  a <- match(bt_ord$code[i], codes); b <- match(bt_ord$code[i + 1], codes)
-  d <- beta[a] - beta[b]; v <- V[a, a] + V[b, b] - 2 * V[a, b]
-  2 * pnorm(-abs(d) / sqrt(v))
-})
-n_ecarts_sig <- sum(voisins < 0.05)
-
 # --- 3. Matrice des confrontations -----------------------------------------------------
 duels <- essais_c |>
   transmute(a = pmin(gauche, droite), b = pmax(gauche, droite), gagnant = choisi) |>
@@ -127,20 +101,7 @@ score_glob |>
 
 ## Modèle de Bradley-Terry
 
-Le score de choix dépend un peu des adversaires tirés au hasard : une revendication souvent opposée aux plus urgentes est désavantagée. Le **modèle de Bradley-Terry**, qui prolonge la loi du jugement comparatif [@thurstone_law_1927], corrige ce biais. Il attribue à chaque revendication une « force ». La probabilité qu'une revendication soit préférée à une autre dépend de l'écart entre leurs forces. Nous l'estimons par une régression logistique sur les `r format(n_essais, big.mark = " ")` choix. La @fig-bt traduit chaque force en **probabilité d'être préférée à une revendication moyenne**.
-
-```{r}
-#| label: fig-bt
-#| fig-cap: "Modèle de Bradley-Terry : probabilité que chaque revendication soit préférée à une revendication d'urgence moyenne (point : estimation ; barre : IC 95 %)"
-#| fig-height: 4.5
-ggplot(bt, aes(p_moy, revendication)) +
-  geom_vline(xintercept = 0.5, linetype = "dashed", colour = "grey60") +
-  geom_pointrange(aes(xmin = p_bas, xmax = p_haut), colour = "#253494", size = 0.4) +
-  scale_x_continuous(labels = label_percent()) +
-  labs(x = "Probabilité d'être préférée à une revendication moyenne", y = NULL)
-```
-
-Le classement obtenu est `r if (rho > 0.99) "identique à" else "très proche de"` celui du score de choix (corrélation de rang de Spearman : `r formatC(rho, format = "f", digits = 2, decimal.mark = ",")`). Sur les neuf écarts entre deux revendications voisines du classement, `r n_ecarts_sig` sont statistiquement significatifs (test de Wald, p < 0,05) : `r if (n_ecarts_sig >= 7) "le classement est donc bien établi dans son ensemble" else "certaines revendications voisines ne peuvent donc pas être départagées"`. Ce modèle suppose que tous les répondants partagent la même échelle d'urgence. La page [Revendications selon le profil](croisements.qmd) montre les écarts entre groupes.
+Le score de choix dépend un peu des adversaires tirés au hasard : une revendication souvent opposée aux plus urgentes est désavantagée. Le **modèle de Bradley-Terry**, qui prolonge la loi du jugement comparatif [@thurstone_law_1927], corrige ce biais et tient compte d'un éventuel avantage de la position à l'écran. Il est présenté en détail dans la page [Modèle de Bradley-Terry](06_bradley_terry.Rmd) : classement, revendications réellement distinctes, qualité d'ajustement et comparaison lycéens / étudiants.
 
 ## Matrice des confrontations
 
