@@ -19,7 +19,7 @@ link-citations: true
 
 website:
   title: "Revendications lycéennes 2026"
-  site-url: ""
+  site-url: "https://bj9255.github.io/site-perception-revendications/"
   page-navigation: true
   back-to-top-navigation: true
   navbar:
@@ -46,7 +46,7 @@ website:
             text: Méthode et mise à jour
     right:
       - icon: github
-        href: https://github.com/
+        href: https://github.com/BJ9255/site-perception-revendications
         aria-label: Code source
   page-footer:
     left: "Cours de perception du consommateur — M2"
