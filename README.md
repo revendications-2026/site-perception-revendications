@@ -48,15 +48,46 @@ Conseils :
 - les chiffres écrits sous la forme `` `r n_rep` `` se recalculent tout seuls ; les phrases d'interprétation, elles, sont à relire si les résultats changent ;
 - une personne par page à la fois, pour éviter les modifications en conflit.
 
-## Mettre à jour le site
+## Mettre à jour le site (bouton GitHub, aucun logiciel à installer)
 
-Onglet **Actions** → **Mettre à jour le site** → **Run workflow** → **Run workflow** (vert).
-Compter 5 à 6 minutes : coche verte = site à jour ; croix rouge = erreur (l'ancien site reste en ligne, cliquer
-sur la ligne pour voir l'étape qui a échoué).
+Le site ne change pas tout seul : il faut lancer la mise à jour à la main. Elle **télécharge les dernières
+réponses MindProbe**, **refait tous les calculs** et **republie le site**. À lancer après de nouvelles réponses,
+ou après avoir modifié un fichier du dépôt.
 
-Le workflow télécharge les réponses depuis MindProbe, lance `scripts/2_analyser_donnees.R`, construit le site
-et le publie sur GitHub Pages. Le jeton MindProbe est rangé dans *Settings → Secrets and variables → Actions*
-(`JATOS_TOKEN`).
+**Lien direct :** https://github.com/revendications-2026/site-perception-revendications/actions/workflows/mise-a-jour.yml
+
+Pas à pas :
+
+1. En haut de cette page GitHub, cliquer sur l'onglet **Actions** (icône ▶ entre « Agents » et « Projects »).
+2. Dans la colonne de gauche, cliquer sur **Mettre à jour le site**.
+3. À droite, au-dessus de la liste, cliquer sur le bouton gris **Run workflow ▾**.
+4. Dans le petit menu (Branch : `main`, ne rien changer), cliquer sur le bouton vert **Run workflow**.
+5. Une ligne apparaît en haut de la liste avec un rond jaune 🟡 : la mise à jour tourne (5 à 6 minutes).
+6. Quand le rond devient une coche verte ✅, le site est à jour. Ouvrir le site et recharger la page avec
+   **Cmd + Maj + R** (Mac) ou **Ctrl + Maj + R** (Windows) pour ne pas voir l'ancienne version gardée en mémoire.
+
+Seuls les membres du dépôt (collaborateurs) voient le bouton **Run workflow**.
+
+### En cas de croix rouge ❌
+
+L'ancien site reste en ligne, rien n'est cassé. Cliquer sur la ligne rouge, puis sur **construire** : l'étape
+en rouge indique le problème.
+
+| Étape en rouge | Cause probable | Que faire |
+|---|---|---|
+| Télécharger les réponses depuis JATOS | Jeton MindProbe expiré ou supprimé | Créer un nouveau jeton dans MindProbe (nom en haut à droite → *My API tokens* → *New Token*), puis le coller dans *Settings → Secrets and variables → Actions → JATOS_TOKEN* (crayon ✏️) |
+| Lire et nettoyer les données | Format des réponses inattendu | Prévenir la personne qui gère `scripts/2_analyser_donnees.R` |
+| Construire le site | Erreur dans une page modifiée | Le message indique le fichier et la ligne (ex. `Quitting from pages/classement.qmd:42`) : corriger ou annuler la dernière modification |
+
+### Ce que fait la mise à jour, dans l'ordre
+
+1. télécharge toutes les réponses de l'étude MindProbe 29874 (`scripts/1_telecharger_jatos.sh`) ;
+2. les nettoie et garde les questionnaires complets (`scripts/2_analyser_donnees.R`) ;
+3. construit toutes les pages du site avec Quarto ;
+4. vérifie qu'aucune donnée individuelle ne part en ligne ;
+5. publie le site sur GitHub Pages.
+
+Les réponses téléchargées sont effacées à la fin : elles ne sont jamais enregistrées dans le dépôt.
 
 ## Travailler sur son ordinateur (RStudio)
 
