@@ -1,131 +1,277 @@
 ---
-title: "Réponses libres : les mesures attendues"
-description: "Ce que les répondants proposent au gouvernement, d'après la question ouverte de fin de questionnaire."
+title: "Ce que les jeunes attendent du gouvernement"
+subtitle: "Analyse des réponses à la question ouverte"
+description: "Analyse textuelle des réponses à la question ouverte de fin de questionnaire (AFC et classification des réponses)."
 ---
 
+
 ```{r}
+#| label: setup-textes
 #| include: false
-source("scripts/commun.R")
+library(dplyr)
+library(tidyr)
+library(stringi)
+library(ggplot2)
+library(FactoMineR)
+library(factoextra)
+library(knitr)
 
-# Réponses à la question ouverte (répondants complets uniquement)
-txt <- rep |>
-  transmute(participant, statut = as.character(statut),
-            texte = trimws(coalesce(as.character(mesures_gouvernement), ""))) |>
-  filter(nzchar(texte))
-n_txt <- nrow(txt)
-n_mots <- lengths(strsplit(txt$texte, "\\s+"))
+source("scripts/commun.R")   # données du site (questionnaires complets uniquement)
+theme_set(theme_minimal(base_size = 12))
 
-# Texte normalisé (minuscules, sans accents) pour repérer les thèmes
-norm <- function(x) tolower(stringi::stri_trans_general(x, "Latin-ASCII"))
-txt$t <- norm(txt$texte)
+reponses <- juge_fusionne |>
+  filter(!is.na(mesures_gouvernement), trimws(mesures_gouvernement) != "") |>
+  select(juge, statut, texte = mesures_gouvernement)
 
-# --- Thèmes : dictionnaire de mots-clés (une réponse peut relever de plusieurs thèmes) ---
-themes <- c(
-  "Écouter les jeunes, dialoguer"          = "ecout|entend|dialog|concert|consult|mot a dire|donner (la|une) voix|prendre en compte",
-  "Appliquer les revendications"           = "revendication|repondre aux demandes|accorder|accepter les",
-  "Plus de moyens pour l'éducation"        = "argent|budget|moyens|invest|financ|milliard|\\bmd\\b|depense|coupes? budget",
-  "Recruter des enseignants et personnels" = "embauch|recrut|professeur|\\bprofs?\\b|personnel|postes?\\b|enseignant|aesh|infirm|\\bpsy|\\baed\\b|surveillant",
-  "Revaloriser les salaires et le métier"  = "salaire|revaloris(er|ation) (le|du|des)? ?(metier|profession|enseign|prof)|attractif",
-  "Rénover les bâtiments"                  = "renov|batiment|locaux|vetuste|chauffage|toilettes",
-  "Effectifs par classe"                   = "eleves par classe|effectif|classes? (a|de) ?[0-9]{2}|surcharg|classes? moins charg",
-  "Parcoursup, accès au supérieur"         = "parcoursup|mon ?master|acces (au|a l'|aux) (sup|etudes|enseignement)|places? (a|en|dans les) (l'universite|universite|fac)|selection",
-  "Bourses, APL, aides financières"        = "bourse|\\bapl\\b|aides? (financ|sociale)|precarit",
-  "Logement étudiant"                      = "logement|loger|crous",
-  "Repas à 1 €, alimentation"              = "repas|cantine|manger|nourrir|alimenta",
-  "Violences policières, répression"       = "polic|\\bcrs\\b|brav|repress|matraqu|lbd|gaz",
-  "Rythmes scolaires, emploi du temps"     = "rythme|emploi du temps|horaire|\\b8h|\\b18h|journees? (de cours|moins)|vacances",
-  "Réformes à abroger"                     = "reforme|blanquer|abrog|bac\\b|specialite",
-  "Égalité, équité territoriale"           = "egalit|equit|inegal|banlieue|ascenseur social|outre.mer|rural",
-  "Fiscalité, taxer les plus riches"       = "tax|impot|\\bisf\\b|riches|patrimoine|milliardaire|evasion fiscale"
+n_txt <- nrow(reponses)
+n_stat <- table(reponses$statut)
+```
+
+```{r}
+#| label: traitement
+#| include: false
+# ---- Découpage en mots ------------------------------------------------------
+reponses$txt <- reponses$texte |>
+  stri_trans_general("Latin-ASCII") |> tolower() |>
+  gsub(pattern = "[’']", replacement = " ") |>
+  gsub(pattern = "en place", replacement = " ")      # "mettre en place" ≠ "places à l'université"
+
+mots_vides <- c(
+  "le","la","les","un","une","des","de","du","et","ou","au","aux","en","dans","par",
+  "pour","sur","avec","sans","que","qui","quoi","ce","ces","cet","cette","se","sa","son","ses",
+  "leur","leurs","mon","mes","ton","tes","nos","vos","notre","votre","nous","vous","ils",
+  "elle","elles","lui","eux","cela","ceci","celle","celui","ceux","dont","quand","comment",
+  "mais","donc","car","alors","soit","aussi","encore","deja","ici","etc","qu","non",
+  "plus","moins","pas","tres","trop","peu","beaucoup","bien","vraiment","surtout","juste",
+  "tout","tous","toute","toutes","chaque","autre","autres","certain","certains","meme",
+  "plutot","afin","entre","comme","ainsi","notamment","fois","lieu","apres","avant",
+  "est","sont","etre","avoir","ont","sera","serait","seraient","etait","avait","aurait",
+  "peut","peuvent","pourrait","doit","doivent","devrait","faut","faudrait","fait","faire","mettre"
 )
-for (th in names(themes)) txt[[th]] <- grepl(themes[[th]], txt$t, perl = TRUE)
-txt$aucun <- rowSums(txt[names(themes)]) == 0
+garder_s <- c("temps","acces","cours","pays","corps","francais","processus","campus",
+              "sous","propos","succes","proces","progres","repas")
 
-freq_theme <- tibble(theme = names(themes),
-                     n = colSums(txt[names(themes)]),
-                     p = n / n_txt) |>
-  arrange(desc(n)) |>
-  mutate(theme = factor(theme, levels = rev(theme)))
+mots <- reponses |>
+  mutate(mot = strsplit(gsub("[^a-z ]", " ", txt), " +")) |>
+  unnest(mot) |>
+  filter(nchar(mot) >= 3, !mot %in% mots_vides) |>
+  mutate(mot = ifelse(nchar(mot) > 4 & !mot %in% garder_s, sub("s$", "", mot), mot)) |>
+  distinct(juge, mot)                                  # 1 fois par réponse
 
-freq_theme_statut <- txt |>
-  filter(statut %in% lyc_etu) |>
-  tidyr::pivot_longer(all_of(names(themes)), names_to = "theme", values_to = "present") |>
-  group_by(statut, theme) |>
-  summarise(p = mean(present), n_g = n(), .groups = "drop") |>
-  mutate(theme = factor(theme, levels = levels(freq_theme$theme)))
-n_txt_g <- table(factor(txt$statut, levels = names(couleurs_statut)))
+freq_mots <- mots |> count(mot, sort = TRUE, name = "n") |>
+  mutate(pct = 100 * n / n_txt)
 
-# --- Mots les plus fréquents -------------------------------------------------------
-mots_vides <- c("le","la","les","l","un","une","des","de","du","d","et","ou","a","au","aux","en","dans","sur",
-  "pour","par","avec","sans","que","qui","quoi","dont","ne","pas","plus","moins","se","sa","son","ses","leur",
-  "leurs","ce","cet","cette","ces","c","il","ils","elle","elles","on","nous","vous","je","j","me","m","mon",
-  "ma","mes","notre","nos","votre","vos","tout","tous","toute","toutes","est","sont","etre","avoir","a","ont",
-  "fait","faire","faut","faudrait","il","y","n","s","qu","t","si","mais","donc","car","comme","aussi","tres",
-  "bien","meme","deja","ainsi","alors","encore","peu","trop","etc","ca","cela","ceci","entre","afin","plutot",
-  "qui","au","lieu","doit","doivent","peut","peuvent","serait","seraient","avoir","sont","etait","ete","the",
-  "vraiment","juste","chaque","autres","autre","quand","leurs","lui","eux","elles","notamment","part","fois",
-  "cas","point","chose","choses","niveau","sens","mettre","place","prendre","permettre","rendre","donner",
-  "plus","beaucoup","davantage","certains","certaines","ceux","celles","etre","non","oui","x","g")
-mots <- tibble(mot = unlist(strsplit(gsub("[^a-z]+", " ", txt$t), "\\s+"))) |>
-  filter(nchar(mot) > 2, !mot %in% mots_vides) |>
-  count(mot, sort = TRUE) |>
-  slice_head(n = 25) |>
-  mutate(mot = factor(mot, levels = rev(mot)))
+# ---- Tableau lexical + AFC ---------------------------------------------------
+mots_frequents <- freq_mots |> filter(n >= 10) |> pull(mot)
 
-pc <- function(x) percent(x, accuracy = 1)
-top_th <- as.character(freq_theme$theme[1:3])
+tab <- mots |>
+  filter(mot %in% mots_frequents) |>
+  mutate(present = 1) |>
+  rename(.juge = juge) |>
+  pivot_wider(names_from = mot, values_from = present, values_fill = 0) |>
+  as.data.frame()
+rownames(tab) <- tab$.juge; tab$.juge <- NULL
+tab <- tab[rowSums(tab) >= 2, ]
+
+res_ca <- CA(tab, ncp = 5, graph = FALSE)
+
+# ---- Classification en thèmes ------------------------------------------------
+res_hcpc <- HCPC(res_ca, nb.clust = 7, graph = FALSE)
+
+classes <- data.frame(juge = rownames(res_hcpc$data.clust),
+                      classe = as.character(res_hcpc$data.clust$clust))
+
+# Fusion des classes 6 et 7 : même contenu (« répondre aux revendications »).
+# On ne peut pas l'obtenir avec nb.clust = 6 : la classe 7 (réponses très courtes)
+# se sépare très haut dans l'arbre, et couper à 6 fusionne d'autres classes à la place.
+classes$classe[classes$classe == "7"] <- "6"
+
+# Noms des thèmes, établis en lisant les mots caractéristiques et les réponses
+# typiques de chaque classe.
+# ⚠ Si on change les réglages ci-dessus, revérifier cette correspondance.
+noms_themes <- c(
+  "1" = "Rénover et améliorer les conditions d'étude",
+  "2" = "Repenser l'organisation scolaire",
+  "3" = "Mettre fin aux violences policières",
+  "4" = "Investir dans l'éducation publique",
+  "5" = "Jeunesse, avenir et égalité sociale",
+  "6" = "Écouter et satisfaire les revendications"
+)
+classes$theme <- factor(noms_themes[classes$classe], levels = noms_themes)
+
+reponses <- left_join(reponses, classes, by = "juge")
+classees <- filter(reponses, !is.na(theme))
+n_class <- nrow(classees)
+
+# ---- Fonctions utiles au texte -----------------------------------------------
+pct_mot <- function(m) round(freq_mots$pct[freq_mots$mot == m])
+part_theme <- function(k) round(100 * mean(classees$theme == noms_themes[k]))
+
+# réponses les plus typiques d'un thème (les plus proches du centre de la classe)
+citations <- function(classes_k, n = 3, max_car = 350) {
+  ids <- unlist(lapply(classes_k, \(k) names(res_hcpc$desc.ind$para[[k]])))
+  txt <- reponses$texte[match(head(ids, n), reponses$juge)]
+  txt <- gsub("\\s*\n\\s*-?\\s*", " / ", trimws(txt))
+  txt <- ifelse(nchar(txt) > max_car, paste0(substr(txt, 1, max_car), "…"), txt)
+  cat(paste0("> « ", txt, " »\n"), sep = "\n")
+}
 ```
 
-À la fin du questionnaire, une question ouverte demandait : *quelles mesures le gouvernement devrait-il prendre, à court et à long terme, pour répondre à la crise actuelle ?* Parmi les `r n_rep` répondants complets, **`r n_txt`** (`r pct(n_txt)`) ont répondu. Les réponses comptent en médiane `r median(n_mots)` mots (de `r min(n_mots)` à `r max(n_mots)`).
+## Introduction
 
-::: {.callout-note appearance="simple"}
-## Confidentialité
-Les réponses libres peuvent contenir des informations personnelles (prénoms, établissements). Elles ne sont donc **pas publiées** sur ce site : seuls des comptages agrégés sont présentés.
-:::
+À la fin du questionnaire, les répondants pouvaient indiquer librement les mesures que le gouvernement devrait prendre. **`r n_txt` personnes ont répondu** à cette question (`r n_stat[["Lycéen·ne"]]` lycéen·nes, `r n_stat[["Étudiant·e"]]` étudiant·es et `r n_stat[["Autre"]]` autres). Les réponses vont de quelques mots à de véritables programmes en plusieurs points.
 
-## Thèmes abordés
+Ce rapport présente les mots les plus employés, puis les grands thèmes qui se dégagent des réponses, et enfin les différences entre lycéen·nes et étudiant·es.
 
-Pour résumer les réponses, nous avons repéré seize thèmes à l'aide de mots-clés (par exemple *parcoursup*, *mon master* ou *sélection* pour le thème « Parcoursup, accès au supérieur »). Une même réponse peut relever de plusieurs thèmes. Les plus fréquents sont : **`r tolower(top_th[1])`** (`r pc(freq_theme$p[1])` des réponses), **`r tolower(top_th[2])`** (`r pc(freq_theme$p[2])`) et **`r tolower(top_th[3])`** (`r pc(freq_theme$p[3])`). `r sum(txt$aucun)` réponses (`r pc(mean(txt$aucun))`) ne relèvent d'aucun thème. Ce sont souvent des réponses très courtes ou générales.
+## Note méthodologique {.unnumbered}
 
-```{r}
-#| label: fig-themes
-#| fig-cap: "Part des réponses libres qui abordent chaque thème (repérage par mots-clés ; une réponse peut aborder plusieurs thèmes)"
-#| fig-height: 5.5
-ggplot(freq_theme, aes(p, theme)) +
-  geom_col(fill = "#2c7fb8", width = 0.7) +
-  geom_text(aes(label = paste0(pc(p), " (", n, ")")), hjust = -0.1, size = 3.4) +
-  scale_x_continuous(labels = label_percent(), expand = expansion(mult = c(0, 0.2))) +
-  labs(x = paste0("Part des ", n_txt, " réponses"), y = NULL)
-```
+Les réponses ont été découpées en mots, après suppression des mots grammaticaux et regroupement des formes au singulier et au pluriel. Chaque mot est compté une fois par réponse. On a retenu les mots présents dans au moins 10 réponses (`r ncol(tab)` mots) et les réponses contenant au moins deux de ces mots (`r nrow(tab)` réponses). Les thèmes ont été obtenus par une analyse factorielle des correspondances (AFC) du tableau réponses × mots, suivie d'une classification ascendante hiérarchique sur les 5 premiers axes. Chaque thème a été nommé à partir de ses mots sur-représentés et de ses réponses les plus typiques.
 
-```{r}
-#| label: fig-themes-statut
-#| fig-cap: "Part des réponses libres qui abordent chaque thème, selon le statut"
-#| fig-height: 5.5
-ggplot(freq_theme_statut, aes(p, theme, fill = statut)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
-  scale_fill_manual(values = couleurs_statut,
-                    labels = paste0(lyc_etu, " (n = ", n_txt_g[lyc_etu], ")"), breaks = lyc_etu) +
-  scale_x_continuous(labels = label_percent()) +
-  labs(x = "Part des réponses du groupe", y = NULL, fill = NULL) +
-  theme(legend.position = "top")
-```
-
-## Mots les plus fréquents
-
-La @fig-mots donne les mots les plus employés, une fois retirés les mots outils (articles, pronoms, prépositions…). Les accents sont retirés pour regrouper les variantes d'écriture.
+## Le vocabulaire utilisé par les répondants
 
 ```{r}
 #| label: fig-mots
-#| fig-cap: "Les 25 mots les plus fréquents dans les réponses libres (hors mots outils ; accents retirés)"
+#| fig-cap: "Les 20 mots les plus fréquents (part des réponses qui emploient le mot)"
 #| fig-height: 5.5
-ggplot(mots, aes(n, mot)) +
-  geom_col(fill = "#7fcdbb", width = 0.7) +
-  geom_text(aes(label = n), hjust = -0.2, size = 3.3) +
+freq_mots |>
+  slice_head(n = 20) |>
+  ggplot(aes(x = pct, y = reorder(mot, pct))) +
+  geom_col(fill = "steelblue") +
+  geom_text(aes(label = paste0(round(pct), " %")), hjust = -0.15, size = 3.5) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
-  labs(x = "Nombre d'occurrences", y = NULL)
+  labs(x = "% des réponses", y = NULL)
 ```
 
-## Limites
+Le @fig-mots recense les mots les plus employés par les répondants, par pourcentage de présence dans les affirmations textuelles. Le mot le plus employé est **« éducation »**, présent dans `r pct_mot("education")` % des réponses. Viennent ensuite les **acteurs** du système : étudiants (`r pct_mot("etudiant")` %), élèves, professeurs, lycéens. Le **« système »** scolaire (`r pct_mot("systeme")` %) est souvent mis en avant dans les réponses, étant un mot englobant plusieurs sujets liés à l'éducation, mis en cause comme un "tout". **Parcoursup** est cité dans `r pct_mot("parcoursup")` % des réponses, souvent pour en demander la suppression ou la refonte.
 
-Le repérage par mots-clés est simple et reproductible : il se met à jour tout seul quand de nouvelles réponses arrivent. En revanche, il ne comprend pas le sens des phrases. Une négation (« pas plus de police ») et une affirmation sont classées dans le même thème, et une idée formulée avec d'autres mots peut être manquée. Les pourcentages donnent donc des ordres de grandeur. Ils ne remplacent pas une lecture des réponses.
+Les **moyens** (argent, budget, moyens) et les **revendications** du mouvement reviennent aussi très souvent : les répondants attendent à la fois des investissements et une réponse politique aux demandes exprimées.
+
+## Six grandes familles de mesures
+
+En regroupant par classification les réponses qui emploient un vocabulaire proche, on obtient six thèmes (`r n_class` réponses classées sur **`r n_txt`** ; les réponses trop courtes ne peuvent pas être rattachées à un thème).
+
+```{r}
+#| label: fig-themes
+#| fig-cap: "Part des réponses dans chaque thème"
+#| fig-height: 3.5
+classees |>
+  count(theme) |>
+  mutate(pct = 100 * n / sum(n)) |>
+  ggplot(aes(x = pct, y = reorder(theme, pct))) +
+  geom_col(fill = "steelblue") +
+  geom_text(aes(label = paste0(round(pct), " %")), hjust = -0.15, size = 3.5) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "% des réponses classées", y = NULL)
+```
+
+### Repenser l'organisation scolaire (`r part_theme("2")` %)
+
+C'est le thème le plus fréquent. Les répondants demandent de revoir le **fonctionnement quotidien** de l'école : **rythmes scolaires** et emplois du temps allégés, classes moins chargées, moins de pression scolaire, et plus largement une réorganisation du système éducatif. Des remarques sur les durées de temps de pause et sur la charge de travail trop importante indiquent que les répondants, souvent lycéens, estiment qu'un aménagement allégeant l'emploi du temps (diminution des amplitudes horaires, allongement des temps de pause, réduction des temps de pause pédagogique au profit de journées plus courtes) serait bénéfique pour le suivi des cours dans de bonnes conditions. Le remplacement d'une partie des cours par des activités extra-scolaires est aussi demandé afin de proposer un meilleur équilibre vie école - vie perso des lycéens.
+
+```{r}
+#| results: asis
+citations("2")
+```
+
+### Rénover et améliorer les conditions d'étude (`r part_theme("1")` %)
+
+Ces réponses listent des **mesures concrètes et matérielles** : rénovation des bâtiments, revalorisation des salaires des personnels, et aides aux élèves et étudiants (bourses, APL, repas à bas prix, places à l'université, financement d'activités culturelles) ainsi qu'une meilleure répartition des moyens accordés (souvent jugée trop défavorables aux lycées "prioritaires" et publics). La vétusté des bâtis et des infrastructure vis-à-vis du changement climatique est pointée du doigt : les lycéens notent par exemple que lors des périodes de canicules il est difficile de travailler dans de bonnes conditions. Une revalorisation des salaires des professionnels de l'éducation est demandée. L'abolition de plusieurs réformes est également demandée, en plus d'une refonte du système d'évaluation, le contrôle continu étant pointé du doigts comme faisant des différences en faveurs d'étudiants issus de milieux favorisés.
+
+```{r}
+#| results: asis
+citations("1")
+```
+
+### Jeunesse, avenir et égalité sociale (`r part_theme("5")` %)
+
+Ici, les réponses sont plus **politiques et générales** : elles parlent de la jeunesse comme de l'avenir du pays, de l'éducation comme d'un droit, et de la lutte contre les **inégalités sociales**. Les inégalités sociales sont pointées du doigts, particulièrement chez les jeunes, les répondants insistent sur le fait qu'elles ne devraient plus exister. Les discriminations doivent être punies, et disparaître a tous les niveaux de la société. Un sentiment de colère et de ne pas être écouté par le gouvernement est exprimé, ainsi qu'une volonté de changement "majeur", "déjà en marche" pour certains répondant. Les syndicats étudiants et lycéens doivent être mieux écoutés selon les répondants.
+
+```{r}
+#| results: asis
+citations("5")
+```
+
+### Investir dans l'éducation publique (`r part_theme("4")` %)
+
+Ce thème est centré sur l'**argent** : donner plus de moyens à l'Éducation nationale et au service public, souvent associé à l'idée d'une réforme profonde. Une meilleure répartition des richesses est demandée, pointant du doigt les super-profits engendrés d'une part par une partie de la population, et d'autre part un manque de moyens alloués à des secteurs dits essentiels comme l'éducation. Les aides proposées sont jugées insuffisantes : le mot "plus" revient très souvent dans cette partie, insistant sur ce point.
+
+```{r}
+#| results: asis
+citations("4")
+```
+
+### Mettre fin aux violences policières (`r part_theme("3")` %)
+
+Un dernier groupe se distingue nettement par la mention des **violences policières** envers les lycéens mobilisés. Elles sont citées aux côtés d'autres demandes (suppression de Parcoursup, plus de moyens).
+
+```{r}
+#| results: asis
+citations("3")
+```
+
+### Écouter et satisfaire les revendications (`r part_theme("6")` %)
+
+Ces réponses, souvent courtes, demandent simplement au gouvernement d'**écouter les lycéens** et de **répondre aux revendications** du mouvement, parfois en proposant de les financer par la taxation des plus riches.
+
+```{r}
+#| results: asis
+citations(c("6", "7"))
+```
+
+## Comment les thèmes s'organisent
+
+```{r}
+#| label: fig-carte
+#| fig-cap: "Carte des mots : deux mots proches sont souvent employés dans les mêmes réponses"
+#| fig-height: 7
+fviz_ca_col(res_ca, repel = TRUE, select.col = list(contrib = 30),
+            col.col = "steelblue", title = NULL)
+```
+
+La carte obtenue à partir de l'AFC oppose les manières de répondre au travers de mots employés dans les réponses, projetés sur une carte. Sur la première dimension, l'axe horizontal, on distingue deux manières de répondre :
+
+- à **gauche**, des réponses **concrètes et matérielles demandées** (rénovation de batiments, améngament des emplois du temps au lycée, revalorisation des salaires des professionnels du secteur de l'éducation)
+- à **droite**, des réponses plus **politiques**, adressées directement au gouvernement : écouter, répondre aux revendications, stopper ce qui est identifié comme de la répression par les répondants, penser l'avenir de la jeunesse et faire valoir les droits des jeunes à une éducation de qualité.
+
+Sur la deuxième dimension, l'axe vertical, les **violences policières** se détachent des demandes portant sur l'**organisation** de l'école (temps, emploi du temps, formation).
+
+## Lycéen·nes et étudiant·es
+
+```{r}
+#| label: fig-statut
+#| fig-cap: "Répartition des thèmes selon le statut (en % des réponses classées de chaque groupe)"
+#| fig-height: 4
+tab_statut <- classees |>
+  filter(statut %in% c("Lycéen·ne", "Étudiant·e")) |>
+  count(statut, theme) |>
+  group_by(statut) |>
+  mutate(pct = 100 * n / sum(n)) |>
+  ungroup()
+
+ggplot(tab_statut, aes(x = pct, y = theme, fill = statut)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  scale_fill_manual(values = c("Lycéen·ne" = "#E69F00", "Étudiant·e" = "#0072B2")) +
+  labs(x = "% des réponses classées", y = NULL, fill = NULL) +
+  theme(legend.position = "top")
+
+pct_stat <- function(s, k) round(tab_statut$pct[tab_statut$statut == s & tab_statut$theme == noms_themes[k]])
+```
+
+Les deux groupes partagent globalement les mêmes priorités, avec quelques nuances :
+
+- les **étudiant·es** insistent davantage sur les **conditions d'étude et de vie** (`r pct_stat("Étudiant·e", "1")` % contre `r pct_stat("Lycéen·ne", "1")` % chez les lycéen·nes) : bourses, logement, APL, repas ;
+- les **lycéen·nes** parlent plus de l'**organisation scolaire** (`r pct_stat("Lycéen·ne", "2")` % contre `r pct_stat("Étudiant·e", "2")` %) et demandent plus souvent qu'on **réponde aux revendications** (`r pct_stat("Lycéen·ne", "6")` % contre `r pct_stat("Étudiant·e", "6")` %), ce qui est cohérent avec un mouvement porté d'abord par les lycéens.
+
+Ces écarts restent modérés et portent sur des effectifs limités.
+
+## Synthèse
+
+Les attentes portent d'abord sur **l'école elle-même** : son organisation, ses bâtiments, ses personnels, et les moyens financier qui y sont alloués jugés insuffisants.
+
+Une part importante des répondants attend avant tout une **réponse politique** : être écoutés, voir les revendications satisfaites, pour assurer un futur plus serein pour toute la jeunesse française.
+
+La demande de **moyens financiers** est transversale, elle est présente dans tous les thèmes. Sont pointée du doigt les inégalités sociales mais aussi les inégalités dans la répartition des richesses.
+
+Les **violences policières** forment un thème à part, mais restent aussi présent de manière transversale dans un grand nombre de réponse, associées à d'autre theme les plus souvent.
+
+Point important : chacune des réponses textuelles a été associé à seulement un thème, mais en réalité la plupart recoupent plusieurs thématiques. Il est donc important de garder à l'esprit que cette classification à un but de synthse avant tout, mais les commentaires textuels sont riches d'informations et à considérer dans leur entièreté, pas seulement a partir des thématiques isolées ci dessus

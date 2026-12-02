@@ -46,6 +46,7 @@ jobs:
             any::forcats
             any::scales
             any::FactoMineR
+            any::factoextra
             any::ggrepel
             any::flextable
             any::officer

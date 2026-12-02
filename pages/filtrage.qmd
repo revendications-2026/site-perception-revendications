@@ -1,0 +1,94 @@
+---
+title: "Filtrage"
+description: "Le filtre de légitimité appliqué en début de questionnaire et les effectifs à chaque étape."
+---
+
+```{r}
+#| include: false
+source("scripts/commun.R")
+```
+
+## Principe du filtre
+
+Présentée sous la forme d’un questionnaire, l'étude a été diffusée sur les réseaux sociaux, notamment au sein de groupes réunissant des étudiants et lycéens (groupes de promotion, de classe et autres communautés étudiantes et lycéennes). Cette étude incluait dans un premier temps une évaluation de la légitimité des dix revendications proposées, dans un but de filtrage. Le questionnaire s’adressait en effet aux personnes engagées dans le mouvement et adhérant à ses revendications. Seuls les répondants ayant jugé légitimes au moins 7 des 10 revendications étaient autorisés à poursuivre l’étude, ils accédaient alors à la seconde partie du questionnaire. Les répondants ne remplissant pas ce critère ne pouvaient pas accéder à la suite du questionnaire, leur participation prenant fin à cette étape.
+
+## Préparation des données
+
+Les réponses sont lues par le script de nettoyage `scripts/2_analyser_donnees.R`, à partir de l'export JATOS le plus récent (téléchargé automatiquement depuis MindProbe à chaque mise à jour du site). Le script :
+
+- **reconnaît le format de l'étude** et détecte seul les pages de questions (choix unique, choix multiples, texte libre) ;
+- **identifie chaque participant** par son numéro de résultat JATOS, ou à défaut par le code aléatoire du questionnaire ;
+- **traite les retours en arrière** : quand un répondant modifie une réponse, on garde son *dernier* choix, mais le temps de réponse de sa *première* réponse ; le nombre de changements est conservé ;
+- **relève le filtre de légitimité** de la page de lecture pour *tous* ceux qui l'ont validée, y compris les répondants écartés ;
+- **ne garde pour l'analyse que les parcours complets** : les 30 comparaisons et la page de fin ;
+- **signale les réponses suspectes** : toujours le même côté de l'écran (au moins 90 % des choix à gauche ou à droite) ou des choix très rapides (temps médian inférieur à 0,3 s).
+
+Il produit ensuite les tableaux utilisés par toutes les pages du site (un tableau par juge, par juge et revendication, par comparaison, et le tableau du filtre de légitimité).
+
+```{r}
+#| label: calc-filtre
+leg_cols <- grep("^L[0-9]+$", names(legitimite), value = TRUE)
+n_verif  <- sum(rep$a_verifier %in% "OUI")
+n_modif  <- sum(rep$n_reponses_modifiees > 0, na.rm = TRUE)
+```
+
+## Nombre de revendications jugées légitimes
+
+Sur la page de lecture, chaque répondant cochait les revendications qu'il jugeait légitimes. La @fig-n-legitimes donne la répartition du nombre de cases cochées pour les `r n_valide` personnes qui ont validé cette page. La plupart en jugent au moins neuf légitimes ; les `r n_ecartes` répondants qui en ont coché six ou moins (`r percent(n_ecartes / n_valide, accuracy = 1)`) ont été écartés.
+
+```{r}
+#| label: fig-n-legitimes
+#| fig-cap: "Nombre de revendications jugées légitimes sur la page de lecture (toutes les personnes ayant validé la page, écartées incluses)"
+#| fig-height: 3.6
+legitimite |>
+  mutate(decision = ifelse(ecarte, "Écarté·e", "Poursuit l'étude")) |>
+  count(n_legitimes, decision) |>
+  ggplot(aes(factor(n_legitimes, levels = 0:10), n, fill = decision)) +
+  geom_col(width = 0.75) +
+  geom_text(aes(label = n), vjust = -0.4, size = 3.4) +
+  scale_x_discrete(drop = FALSE) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+  scale_fill_manual(values = c("Écarté·e" = "#bdbdbd", "Poursuit l'étude" = "#2c7fb8")) +
+  labs(x = "Nombre de revendications jugées légitimes (sur 10)", y = "Répondants", fill = NULL) +
+  theme(legend.position = "top")
+```
+
+Le @tbl-legitimite donne, pour chaque revendication, la part des répondants qui l'ont jugée légitime. Toutes sont jugées légitimes par une large majorité, ce qui confirme que le questionnaire a touché des personnes proches du mouvement.
+
+```{r}
+#| label: tbl-legitimite
+#| tbl-cap: "Part des répondants ayant jugé chaque revendication légitime (toutes les personnes ayant validé la page de lecture)"
+data.frame(Code = sprintf("R%02d", seq_along(leg_cols)),
+           Revendication = as.character(revendications$libelle[match(sprintf("R%02d", seq_along(leg_cols)), as.character(revendications$code))]),
+           `Jugée légitime` = percent(colMeans(legitimite[leg_cols]), accuracy = 1, suffix = "\u00a0%"),
+           check.names = FALSE) |>
+  arrange(desc(`Jugée légitime`)) |>
+  flextable() |>
+  align(j = 3, align = "center", part = "all") |>
+  autofit()
+```
+
+## Effectifs à chaque étape
+
+```{r}
+#| label: tbl-entonnoir
+#| tbl-cap: "Du filtre de légitimité à l'échantillon analysé"
+data.frame(
+  Étape = c("Ont validé la page de lecture des revendications",
+            "Écartés (au plus 6 revendications jugées légitimes)",
+            "Autorisés à poursuivre (au moins 7 revendications légitimes)",
+            "Ont terminé le parcours (30 comparaisons et questionnaire de profil)",
+            "Analysés (lycéens, étudiants et adultes)"),
+  Effectif = c(n_valide, n_ecartes, n_passes, n_complets, n_rep),
+  check.names = FALSE) |>
+  flextable() |>
+  align(j = 2, align = "center", part = "all") |>
+  bold(i = 5) |>
+  autofit()
+```
+
+Au total, `r n_valide` personnes ont validé la page de lecture des revendications. `r n_ecartes` ont été écartées par le filtre de légitimité (`r percent(n_ecartes / n_valide, accuracy = 1)`) et `r n_passes` ont poursuivi l'étude. Parmi elles, `r n_complets` ont terminé le parcours complet (`r percent(n_complets / n_passes, accuracy = 1)`). `r if (n_hors_cible > 0) paste0(n_hors_cible, " réponse(s) hors de la population visée (collégien·ne ou statut non renseigné) ", if (n_hors_cible > 1) "ont" else "a", " été retirée(s) : ")`Seuls les `r n_rep` questionnaires complets de lycéens, d'étudiants et d'adultes sont analysés par la suite.
+
+## Contrôle de la qualité des réponses
+
+Parmi les `r n_rep` questionnaires analysés, `r n_verif` sont signalés par le script (toujours le même côté de l'écran ou des choix très rapides). Ils sont peu nombreux et ont été conservés. `r n_modif` répondants (`r pct(n_modif)`) ont modifié au moins une de leurs réponses en revenant en arrière ; c'est leur dernier choix qui est retenu.

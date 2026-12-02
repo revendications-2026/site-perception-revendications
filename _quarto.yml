@@ -4,13 +4,15 @@ project:
   execute-dir: project       # les chemins des scripts partent de la racine du dépôt
   render:
     - index.qmd
+    - pages/filtrage.qmd
     - pages/repondants.qmd
-    - pages/classement.qmd
-    - pages/06_bradley_terry.Rmd
+    - pages/modeles.qmd
     - pages/croisements.qmd
     - pages/periode.qmd
     - pages/textes.qmd
     - pages/conclusion.qmd
+    - pages/annexes.qmd
+    - pages/06_bradley_terry.Rmd
     - pages/04_graphs_conso.Rmd
     - pages/methode.qmd
 
@@ -28,20 +30,24 @@ website:
     left:
       - href: index.qmd
         text: Accueil
+      - href: pages/filtrage.qmd
+        text: Filtrage
       - href: pages/repondants.qmd
         text: Répondants
-      - href: pages/classement.qmd
-        text: Modèle mathématique
+      - href: pages/modeles.qmd
+        text: Modèles mathématiques
       - href: pages/croisements.qmd
         text: Classement
       - href: pages/periode.qmd
         text: Période
       - href: pages/textes.qmd
-        text: Réponses libres
+        text: Analyse textuelle
       - href: pages/conclusion.qmd
         text: Conclusion
       - text: Annexes
         menu:
+          - href: pages/annexes.qmd
+            text: "Annexes A, B, C : période"
           - href: pages/06_bradley_terry.Rmd
             text: "Modèle de Bradley-Terry : détail"
           - href: pages/04_graphs_conso.Rmd

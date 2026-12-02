@@ -24,13 +24,15 @@ MindProbe (JATOS) et se met à jour d'un clic.
 | Ce que je veux changer | Fichier |
 |---|---|
 | L'accueil (introduction, protocole, données et traitement) | `index.qmd` |
-| Les répondants (statut, âge, cartes, milieu, bourse, passation, synthèse) | `pages/repondants.qmd` |
-| Le modèle mathématique : classement global (Bradley-Terry, bootstrap) | `pages/classement.qmd` |
+| Le filtrage (filtre de légitimité) | `pages/filtrage.qmd` |
+| Les répondants (statut, âge, cartes, milieu, bourse, synthèse) | `pages/repondants.qmd` |
+| Les modèles mathématiques (Bradley-Terry, Thurstone) | `pages/modeles.qmd` |
 | Le détail du modèle de Bradley-Terry | `pages/06_bradley_terry.Rmd` |
 | Le classement selon le profil (onglet « Classement » : tests, graphique interactif) | `pages/croisements.qmd` |
-| La période et l'engagement (+ annexes A, B, C) | `pages/periode.qmd` |
+| La période et l'engagement | `pages/periode.qmd` |
+| Les annexes A, B, C de la période | `pages/annexes.qmd` |
 | La frise et le graphique interactif de la période | `pages/periode_morceaux/Cinetique.Rmd`, `frise_macron_gouvernement.html` |
-| Les réponses libres (thèmes, mots-clés) | `pages/textes.qmd` |
+| L'analyse textuelle | `pages/textes.qmd` |
 | La conclusion | `pages/conclusion.qmd` |
 | Les tableaux de synthèse | `pages/04_graphs_conso.Rmd` |
 | La page « Méthode et mise à jour » | `pages/methode.qmd` |
@@ -80,7 +82,7 @@ en rouge indique le problème.
 |---|---|---|
 | Télécharger les réponses depuis JATOS | Jeton MindProbe expiré ou supprimé | Créer un nouveau jeton dans MindProbe (nom en haut à droite → *My API tokens* → *New Token*), puis le coller dans *Settings → Secrets and variables → Actions → JATOS_TOKEN* (crayon ✏️) |
 | Lire et nettoyer les données | Format des réponses inattendu | Prévenir la personne qui gère `scripts/2_analyser_donnees.R` |
-| Construire le site | Erreur dans une page modifiée | Le message indique le fichier et la ligne (ex. `Quitting from pages/classement.qmd:42`) : corriger ou annuler la dernière modification |
+| Construire le site | Erreur dans une page modifiée | Le message indique le fichier et la ligne (ex. `Quitting from pages/croisements.qmd:42`) : corriger ou annuler la dernière modification |
 
 ### Ce que fait la mise à jour, dans l'ordre
 

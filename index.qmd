@@ -37,7 +37,7 @@ pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 </div>
 ```
 
-**Résultat principal.** Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](pages/classement.qmd).
+**Résultat principal.** Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](pages/croisements.qmd).
 
 <p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](pages/methode.qmd)).</p>
 
@@ -60,7 +60,7 @@ revendications |>
 
 ### Filtrage
 
-Présentée sous la forme d’un questionnaire, l'étude a été diffusée sur les réseaux sociaux, notamment au sein de groupes réunissant des étudiants et lycéens (groupes de promotion, de classe et autres communautés étudiantes et lycéennes). Cette étude incluait dans un premier temps une évaluation de la légitimité des dix revendications proposées, dans un but de filtrage. Le questionnaire s’adressait en effet aux personnes engagées dans le mouvement et adhérant à ses revendications. Seuls les répondants ayant jugé légitimes au moins 7 des 10 revendications étaient autorisés à poursuivre l’étude, ils accédaient alors à la seconde partie du questionnaire. Les répondants ne remplissant pas ce critère ne pouvaient pas accéder à la suite du questionnaire, leur participation prenant fin à cette étape.
+Les répondants passaient d'abord un filtre de légitimité : seuls ceux qui jugeaient légitimes au moins 7 des 10 revendications poursuivaient l'étude (détail dans la page [Filtrage](pages/filtrage.qmd)).
 
 ### Comparaison
 
@@ -74,33 +74,17 @@ Pour hiérarchiser les dix revendications, l'étude repose sur une comparaison p
 
 Les données proviennent d'un export JATOS : un enregistrement par étape du parcours (consentement, lecture des revendications, chaque comparaison, questionnaire de profil, pages de fin). Le site télécharge l'export le plus récent depuis MindProbe, le lit avec `scripts/2_analyser_donnees.R` (reconnaissance du format, suppression des doublons de réponses, parcours complets uniquement : 30 comparaisons et page de fin, variables typées), puis recalcule toutes les pages : effectifs, tableaux, figures et phrases chiffrées. Voir la page [Méthode et mise à jour](pages/methode.qmd). Fichier lu pour cette version : `r fichier_lu`.
 
-```{r}
-#| label: tbl-entonnoir
-#| tbl-cap: "Du filtre de légitimité à l'échantillon analysé"
-data.frame(
-  Étape = c("Ont validé la page de lecture des revendications",
-            "Écartés (au plus 6 revendications jugées légitimes)",
-            "Autorisés à poursuivre (au moins 7 revendications légitimes)",
-            "Ont terminé le parcours (30 comparaisons et questionnaire de profil)",
-            "Analysés (lycéens, étudiants et adultes)"),
-  Effectif = c(n_valide, n_ecartes, n_passes, n_complets, n_rep),
-  check.names = FALSE) |>
-  flextable() |>
-  align(j = 2, align = "center", part = "all") |>
-  bold(i = 5) |>
-  autofit()
-```
-
-Au total, `r n_valide` personnes ont validé la page de lecture des revendications. `r n_ecartes` ont été écartées par le filtre de légitimité (`r percent(n_ecartes / n_valide, accuracy = 1)`) et `r n_passes` ont poursuivi l'étude. Parmi elles, `r n_complets` ont terminé le parcours complet (`r percent(n_complets / n_passes, accuracy = 1)`). `r if (n_hors_cible > 0) paste0(n_hors_cible, " réponse(s) hors de la population visée (collégien·ne ou statut non renseigné) ", if (n_hors_cible > 1) "ont" else "a", " été retirée(s) : ")`Seuls les `r n_rep` questionnaires complets de lycéens, d'étudiants et d'adultes sont analysés par la suite.
+Le détail du filtre de légitimité et des effectifs à chaque étape est donné dans la page [Filtrage](pages/filtrage.qmd). Seuls les `r n_rep` questionnaires complets de lycéens, d'étudiants et d'adultes sont analysés par la suite.
 
 ## Contenu du site
 
 | Page | Contenu |
 |---|---|
-| [Répondants](pages/repondants.qmd) | Qui a répondu : statut, âge, lieu de résidence, milieu social, passation (covariables seules) |
-| [Modèle mathématique](pages/classement.qmd) | Classement global des revendications par ordre d'urgence (modèle de Bradley-Terry, bootstrap) |
-| [Classement](pages/croisements.qmd) | Le classement selon le profil des répondants, avec exploration interactive |
+| [Filtrage](pages/filtrage.qmd) | Le filtre de légitimité appliqué en début de questionnaire |
+| [Répondants](pages/repondants.qmd) | Qui a répondu : statut, âge, lieu de résidence, milieu social (covariables seules) |
+| [Modèles mathématiques](pages/modeles.qmd) | Les modèles de Bradley-Terry et de Thurstone : formulation, hypothèses, estimation, lecture |
+| [Classement](pages/croisements.qmd) | Le classement selon le profil des répondants : exploration interactive et covariables à effet significatif |
 | [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
-| [Réponses libres](pages/textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
+| [Analyse textuelle](pages/textes.qmd) | Analyse des réponses à la question ouverte de fin de questionnaire |
 | [Conclusion](pages/conclusion.qmd) | Classement, profils et limites |
-| [Annexes](pages/06_bradley_terry.Rmd) | Détail du modèle de Bradley-Terry, tableaux de synthèse, méthode |
+| [Annexes](pages/annexes.qmd) | Annexes A, B, C de la partie Période, détail du modèle de Bradley-Terry, tableaux de synthèse, méthode |

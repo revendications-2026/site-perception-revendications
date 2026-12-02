@@ -1,0 +1,117 @@
+---
+title: "Modèles mathématiques"
+description: "Les modèles de Bradley-Terry et de Thurstone pour analyser des comparaisons par paires : formulation, hypothèses, estimation et lecture des paramètres."
+---
+
+Une comparaison par paires présente deux objets à un juge, qui désigne celui qu'il préfère selon un critère donné. Avec $K$ objets, il existe $K(K-1)/2$ paires possibles. Les données se résument par les nombres $w_{ij}$ : le nombre de fois où l'objet $i$ a été préféré à l'objet $j$. On note $n_{ij} = w_{ij} + w_{ji}$ le nombre de comparaisons entre $i$ et $j$, et $W_i = \sum_j w_{ij}$ le nombre total de victoires de $i$.
+
+Compter les victoires suffit pour un premier classement, mais pas pour mesurer l'écart entre deux objets, tenir compte des paires effectivement proposées ou donner une incertitude. Les deux modèles présentés ici placent chaque objet sur une échelle continue. La probabilité de préférer un objet à un autre dépend alors uniquement de l'écart entre leurs positions sur l'échelle.
+
+## Le modèle de Bradley-Terry
+
+### Formulation
+
+Le modèle de Bradley-Terry [@bradley_rank_1952; déjà étudié par @zermelo_berechnung_1929] associe à chaque objet $i$ un paramètre de force $\pi_i > 0$ :
+
+$$
+P(i \succ j) = \frac{\pi_i}{\pi_i + \pi_j}.
+$$
+
+On l'écrit souvent sur l'échelle logarithmique, avec $\theta_i = \log \pi_i$ :
+
+$$
+P(i \succ j) = \frac{e^{\theta_i}}{e^{\theta_i} + e^{\theta_j}}
+\quad\Longleftrightarrow\quad
+\log \frac{P(i \succ j)}{P(j \succ i)} = \theta_i - \theta_j .
+$$
+
+Il s'agit donc d'une régression logistique dont la seule variable explicative est la différence des forces. Le modèle peut aussi se lire comme un modèle d'utilité aléatoire. Chaque objet a une utilité perçue $U_i = \theta_i + \varepsilon_i$, où les $\varepsilon_i$ suivent indépendamment une loi de Gumbel, et le juge choisit l'objet dont l'utilité est la plus grande. La différence de deux variables de Gumbel suit une loi logistique, d'où la formule ci-dessus. C'est aussi le cas à deux objets de l'axiome de choix de @luce_individual_1959.
+
+### Hypothèses
+
+- **Une seule dimension.** Tous les objets se placent sur une même échelle de préférence. La probabilité de choix ne dépend que de l'écart $\theta_i - \theta_j$.
+- **Indépendance des comparaisons.** Les choix sont des tirages indépendants. En pratique, un même juge fait plusieurs comparaisons : ses choix sont corrélés entre eux, ce qui oblige à calculer l'incertitude en rééchantillonnant les juges plutôt que les comparaisons (voir plus bas).
+- **Homogénéité des juges.** Tous les juges partagent les mêmes forces $\theta_i$. Si des groupes de juges ont des préférences différentes, on estime le modèle séparément dans chaque groupe et l'on compare les résultats.
+- **Transitivité stochastique.** Si $P(i \succ j) \ge 0{,}5$ et $P(j \succ k) \ge 0{,}5$, alors $P(i \succ k) \ge \max\{P(i \succ j), P(j \succ k)\}$. Le modèle ne peut donc pas représenter des préférences cycliques.
+- **Pas d'effet de présentation.** La position d'un objet à l'écran (à gauche ou à droite, en premier ou en second) n'influe pas sur le choix. Si elle influe, on ajoute au modèle un paramètre d'ordre.
+- **Identifiabilité.** Seules les différences $\theta_i - \theta_j$ sont estimables : on fixe une contrainte, par exemple $\sum_i \theta_i = 0$, ou $\theta_1 = 0$ pour un objet de référence. Il faut aussi que le graphe des paires comparées soit connexe.
+
+### Estimation
+
+La vraisemblance s'écrit
+
+$$
+L(\theta) = \prod_{i \neq j} \left( \frac{e^{\theta_i}}{e^{\theta_i} + e^{\theta_j}} \right)^{w_{ij}} .
+$$
+
+Les victoires $W_i$ sont des statistiques exhaustives : deux jeux de données ayant les mêmes victoires totales et les mêmes $n_{ij}$ donnent les mêmes estimations. Pour l'estimateur du maximum de vraisemblance, le nombre de victoires attendu de chaque objet est égal à son nombre de victoires observé :
+
+$$
+W_i = \sum_{j \neq i} n_{ij} \, \frac{\hat\pi_i}{\hat\pi_i + \hat\pi_j} .
+$$
+
+Il n'existe pas de solution explicite. On la calcule de deux façons :
+
+- **Algorithme MM** [@zermelo_berechnung_1929; @hunter_mm_2004]. On répète la mise à jour $\pi_i \leftarrow W_i \big/ \sum_{j \neq i} n_{ij} / (\pi_i + \pi_j)$, puis on normalise les $\pi_i$. La vraisemblance augmente à chaque itération et l'algorithme converge vers le maximum quand il existe.
+- **Modèle linéaire généralisé.** Chaque comparaison est une observation binomiale. Les variables explicatives valent $+1$ pour l'objet de gauche, $-1$ pour celui de droite et $0$ pour les autres ; on estime une régression logistique sans constante, en fixant un objet de référence. Cette écriture permet d'ajouter facilement un effet de position ou des covariables.
+
+Le maximum de vraisemblance n'existe que si les objets ne peuvent pas être séparés en deux groupes tels que chaque objet du premier groupe gagne toutes ses comparaisons contre ceux du second. Sinon, certaines forces partent à l'infini. Ajouter un petit nombre de victoires fictives à chaque paire (par exemple $0{,}5$) garantit une solution finie et ne modifie presque pas les estimations quand les données sont nombreuses.
+
+Les erreurs standards viennent de l'information de Fisher quand les comparaisons sont indépendantes. Quand chaque juge fait plusieurs comparaisons, on utilise plutôt un **bootstrap par juge** : on tire les juges avec remise, on réestime le modèle, puis on lit les intervalles de confiance des forces et des rangs dans les quantiles des estimations obtenues. Pour comparer deux groupes de juges, un **test de permutation** mélange au hasard l'appartenance des juges aux groupes et regarde si l'écart observé entre leurs classements est plus grand que ceux obtenus par hasard.
+
+### Lecture des paramètres
+
+- $\theta_i - \theta_j$ est un **log rapport de chances** : $e^{\theta_i - \theta_j}$ indique combien de fois il est plus probable de choisir $i$ que $j$ quand les deux sont présentés ensemble. Par exemple, $\theta_i - \theta_j = 1$ donne $P(i \succ j) = e/(1+e) \approx 0{,}73$.
+- Avec la contrainte $\sum_i \theta_i = 0$, $\theta_i$ mesure l'écart à un objet de force moyenne. La quantité $e^{\theta_i}/(1 + e^{\theta_i})$ se lit comme la probabilité que $i$ l'emporte face à un objet moyen : 50 % signifie une force moyenne.
+- L'échelle est une **échelle d'intervalles** : on peut comparer des écarts, mais l'origine est arbitraire et une force n'a pas de sens isolément.
+- Le classement s'obtient en triant les $\hat\theta_i$. Les intervalles de rang par bootstrap indiquent quelles positions sont solides et lesquelles peuvent s'échanger.
+
+## Le modèle de Thurstone
+
+### Formulation
+
+Pour @thurstone_law_1927, chaque présentation d'un objet $i$ produit chez le juge une impression $U_i = \mu_i + \varepsilon_i$ qui fluctue autour d'une valeur moyenne $\mu_i$, avec $\varepsilon_i$ de loi normale. Le juge choisit l'objet dont l'impression est la plus forte. La « loi du jugement comparatif » s'écrit alors
+
+$$
+P(i \succ j) = \Phi\!\left( \frac{\mu_i - \mu_j}{\sigma_{ij}} \right),
+\qquad
+\sigma_{ij}^2 = \sigma_i^2 + \sigma_j^2 - 2\rho_{ij}\sigma_i\sigma_j ,
+$$
+
+où $\Phi$ est la fonction de répartition de la loi normale centrée réduite. Le **cas V**, le plus utilisé, suppose des variances égales et des corrélations égales. Tous les $\sigma_{ij}$ sont alors égaux, et en prenant cette valeur commune comme unité :
+
+$$
+P(i \succ j) = \Phi(\mu_i - \mu_j) .
+$$
+
+### Hypothèses
+
+- **Une seule dimension et indépendance des comparaisons**, comme pour Bradley-Terry.
+- **Normalité** des fluctuations de l'impression perçue.
+- **Variances et corrélations égales** (cas V) : tous les objets sont perçus avec la même dispersion. Les cas I à IV de Thurstone relâchent cette hypothèse mais demandent beaucoup plus de données.
+- **Homogénéité des juges**, absence d'effet de présentation et contrainte d'identifiabilité (par exemple $\sum_i \mu_i = 0$), comme pour Bradley-Terry.
+
+### Estimation
+
+- **Méthode classique** [@mosteller_remarks_1951]. On calcule la proportion observée $p_{ij} = w_{ij}/n_{ij}$, on la transforme en score $z_{ij} = \Phi^{-1}(p_{ij})$, puis on estime $\mu_i$ par la moyenne des $z_{ij}$ sur les objets $j$. C'est la solution des moindres carrés quand toutes les paires sont comparées. Les proportions égales à 0 ou 1 donnent des scores infinis : on les corrige (par exemple en ajoutant $0{,}5$ victoire de chaque côté) ou on les écarte.
+- **Maximum de vraisemblance.** Le même plan d'expérience que pour Bradley-Terry s'ajuste par un modèle linéaire généralisé binomial avec une fonction de lien **probit** au lieu de logit. Cette méthode gère les plans incomplets et donne directement des erreurs standards. Le bootstrap par juge s'applique de la même façon.
+
+### Lecture des paramètres
+
+- $\mu_i - \mu_j$ s'exprime en **unités d'écart-type** de la différence des impressions : un écart de 1 correspond à $P(i \succ j) = \Phi(1) \approx 0{,}84$, et un écart nul à 0,5.
+- L'échelle est, là aussi, une échelle d'intervalles d'origine arbitraire. Le classement se lit dans l'ordre des $\hat\mu_i$.
+
+## Comparaison des deux modèles
+
+| | Bradley-Terry | Thurstone (cas V) |
+|---|---|---|
+| Probabilité de choix | $\dfrac{e^{\theta_i}}{e^{\theta_i} + e^{\theta_j}}$ | $\Phi(\mu_i - \mu_j)$ |
+| Loi du bruit de perception | Gumbel (différence logistique) | Normale |
+| Fonction de lien | logit | probit |
+| Unité de l'échelle | log rapport de chances | écart-type de la différence |
+| Estimation usuelle | algorithme MM ou régression logistique | moindres carrés sur les $z_{ij}$ ou régression probit |
+| Statistique exhaustive | victoires $W_i$ | aucune réduction aussi simple |
+
+: Les deux modèles de comparaison par paires {#tbl-modeles}
+
+La loi logistique et la loi normale ont des formes très proches : après mise à l'échelle, $\theta \approx 1{,}7\,\mu$. Les deux modèles donnent donc presque toujours le même classement et des probabilités très voisines ; il faudrait des données très nombreuses pour les départager. Le choix entre les deux tient surtout à la commodité. Bradley-Terry s'estime simplement et se lit en rapports de chances ; Thurstone se rattache à une théorie de la perception et à une échelle en écarts-types. Dans les deux cas, l'estimation de l'incertitude doit tenir compte du fait qu'un même juge réalise plusieurs comparaisons.

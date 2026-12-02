@@ -1,6 +1,6 @@
 ---
 title: "Les répondants : lecture des covariables"
-description: "Qui a répondu : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation."
+description: "Qui a répondu : statut, âge, lieu de résidence, milieu familial, établissement et bourse."
 ---
 
 ```{r}
@@ -8,7 +8,7 @@ description: "Qui a répondu : statut, âge, lieu de résidence, milieu familial
 source("scripts/commun.R")
 ```
 
-Cette première partie décrit qui a répondu, sans encore regarder les classements : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation. Elle sert à savoir ce que l'échantillon représente avant d'interpréter le classement des revendications (la page [Modèle mathématique](classement.qmd)) et ses variations selon les profils (la page [Classement](croisements.qmd)).
+Cette première partie décrit qui a répondu, sans encore regarder les classements : statut, âge, lieu de résidence, milieu familial, établissement et bourse. Elle sert à savoir ce que l'échantillon représente avant d'interpréter le classement des revendications et ses variations selon les profils (page [Classement](croisements.qmd)).
 
 L'échantillon est un échantillon de convenance, recruté sur les réseaux sociaux auprès de personnes engagées dans le mouvement : il ne représente ni l'ensemble des lycéens et étudiants, ni l'ensemble des participants au mouvement. Les comparaisons entre groupes ci-dessous décrivent les répondants, pas la population.
 
@@ -174,16 +174,8 @@ jeunes |>
 ## Établissement public ou privé
 
 
-Seuls `r n_prive` lycéen·ne·s et étudiant·e·s sont scolarisés dans le privé (`r sum(prv$statut == "Lycéen·ne")` lycéen·ne·s et `r sum(prv$statut == "Étudiant·e")` étudiant·e·s), contre `r n_public` dans le public. Ces effectifs limitent fortement la portée des comparaisons, qui restent indicatives. Le @tbl-secteur montre que les répondants du privé viennent `r ifelse(mean(prv$milieu %in% "Aisé") > mean(pub$milieu %in% "Aisé"), "plus", "moins")` souvent d'un milieu aisé que ceux du public (`r p_mil("Aisé", prv)` contre `r p_mil("Aisé", pub)`), mais avec si peu de répondants cet écart n'est pas interprétable.
+Seuls `r n_prive` lycéen·ne·s et étudiant·e·s sont scolarisés dans le privé (`r sum(prv$statut == "Lycéen·ne")` lycéen·ne·s et `r sum(prv$statut == "Étudiant·e")` étudiant·e·s), contre `r n_public` dans le public. Ces effectifs limitent fortement la portée des comparaisons, qui restent indicatives. Les répondants du privé viennent `r ifelse(mean(prv$milieu %in% "Aisé") > mean(pub$milieu %in% "Aisé"), "plus", "moins")` souvent d'un milieu aisé que ceux du public (`r p_mil("Aisé", prv)` contre `r p_mil("Aisé", pub)`), mais avec si peu de répondants cet écart n'est pas interprétable.
 
-```{r}
-#| label: tbl-secteur
-#| tbl-cap: "Profil des lycéens et étudiants selon le secteur de leur établissement (p : test du khi-deux public / privé)"
-tab_freq(jeunes, c(statut = "Statut", zone = "Lieu de résidence",
-                   milieu = "Milieu économique", boursier = "Boursier·e",
-                   pcs_max = "PCS du parent le plus favorisé"),
-         groupes = names(couleurs_secteur), par = "secteur2")
-```
 
 ## Boursiers et non-boursiers
 
@@ -216,56 +208,6 @@ rep |>
              lien_education_nationale = "Lien avec l'Éducation nationale",
              a_enfants = "Enfant(s) lycéen·ne ou étudiant·e"),
            groupes = "Autre", test = FALSE)
-```
-
-## Conditions de passation
-
-```{r}
-#| label: calc-passation
-med_iqr <- function(x, k = 1) {
-  q <- quantile(x, c(.25, .5, .75), na.rm = TRUE) / k
-  f <- function(v) formatC(v, format = "f", digits = 1, decimal.mark = ",")
-  paste0(f(q[2]), " [", f(q[1]), " – ", f(q[3]), "]")
-}
-moy_sd <- function(x) paste0(formatC(mean(x, na.rm = TRUE), format = "f", digits = 1, decimal.mark = ","),
-                             " (", formatC(sd(x, na.rm = TRUE), format = "f", digits = 1, decimal.mark = ","), ")")
-a_texte <- function(d) nzchar(trimws(coalesce(d$mesures_gouvernement, "")))
-indic <- function(d) {
-  N <- nrow(d)
-  c("Répondu sur téléphone"              = fmt_n_pct(sum(d$mobile), N),
-    "Durée totale (min), médiane [IQR]"  = med_iqr(d$duree_totale_s, 60),
-    "Temps par paire (s), médiane [IQR]" = med_iqr(d$rt_median_ms, 1000),
-    "Revendications jugées légitimes, moyenne (é.-t.)" = moy_sd(d$n_legitimes),
-    "Les 10 revendications jugées légitimes" = fmt_n_pct(sum(d$n_legitimes == 10), N),
-    "Temps de lecture des revendications (s), médiane [IQR]" =
-      med_iqr(d$temps_lecture_ms, 1000),
-    "Au moins une réponse très rapide" = fmt_n_pct(sum(d$n_rt_tres_court > 0), N),
-    "Au moins une réponse modifiée"      = fmt_n_pct(sum(d$n_reponses_modifiees > 0), N),
-    "Part de choix à droite (%), moyenne (é.-t.)" = moy_sd(100 * d$part_choix_droite),
-    "Réponse à la question ouverte"      = fmt_n_pct(sum(a_texte(d)), N))
-}
-grp <- names(couleurs_statut)
-t_pass <- data.frame(Indicateur = names(indic(rep)),
-                     sapply(grp, function(g) indic(filter(rep, statut == g))),
-                     Total = indic(rep), check.names = FALSE, row.names = NULL)
-
-n_mob   <- sum(rep$mobile)
-n_10    <- sum(rep$n_legitimes == 10)
-n_texte <- sum(a_texte(rep))
-```
-
-Le @tbl-passation résume les conditions de passation. La grande majorité des répondants ont répondu sur téléphone (`r n_mob`, soit `r pct(n_mob)`). La durée médiane du questionnaire est de `r med_iqr(rep$duree_totale_s, 60)` minutes (médiane \[écart interquartile\]). Avant les comparaisons, `r n_10` répondants (`r pct(n_10)`) ont jugé les dix revendications légitimes. Aucun répondant complet n'a été écarté pour en avoir jugé moins de six. Enfin, `r n_texte` répondants (`r pct(n_texte)`) ont répondu à la question ouverte sur les mesures attendues du gouvernement.
-
-```{r}
-#| label: tbl-passation
-#| tbl-cap: "Conditions de passation selon le statut"
-flextable(t_pass) |>
-  set_header_labels(values = c(
-    list(Indicateur = ""),
-    setNames(as.list(paste0(grp, "\n(N = ", c(n_lyc, n_etu, n_autre), ")")), grp),
-    list(Total = paste0("Total\n(N = ", n_rep, ")")))) |>
-  align(j = -1, align = "center", part = "all") |>
-  autofit()
 ```
 
 ## Synthèse des covariables {#sec-synthese-cov}
