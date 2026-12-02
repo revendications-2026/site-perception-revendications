@@ -9,44 +9,41 @@ toc: true
 #| include: false
 source("R/commun.R")
 cl <- classement |> mutate(code = as.character(code))
-date_maj <- format(date_donnees, "%d/%m/%Y à %Hh%M")
+date_maj <- format(date_donnees, "%d/%m/%Y à %Hh%M", tz = "Europe/Paris")
+pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 ```
 
-::: {.grid}
+```{=html}
+<div class="chiffres">
+```
 
-::: {.g-col-12 .g-col-md-3}
 ::: {.chiffre}
-<span class="valeur">`r n_inscrits`</span>
-<span class="etiquette">participants ont validé la page de lecture</span>
-:::
+[`r n_inscrits`]{.valeur}
+[participants ont commencé]{.etiquette}
 :::
 
-::: {.g-col-12 .g-col-md-3}
 ::: {.chiffre}
-<span class="valeur">`r n_rep`</span>
-<span class="etiquette">questionnaires complets analysés</span>
-:::
+[`r n_rep`]{.valeur}
+[questionnaires complets analysés]{.etiquette}
 :::
 
-::: {.g-col-12 .g-col-md-3}
 ::: {.chiffre}
-<span class="valeur">`r format(nrow(base_complete), big.mark = " ")`</span>
-<span class="etiquette">comparaisons par paires</span>
-:::
+[`r format(nrow(base_complete), big.mark = " ")`]{.valeur}
+[comparaisons par paires]{.etiquette}
 :::
 
-::: {.g-col-12 .g-col-md-3}
 ::: {.chiffre}
-<span class="valeur">`r n_lyc` / `r n_etu`</span>
-<span class="etiquette">lycéen·ne·s / étudiant·e·s</span>
-:::
+[`r n_lyc`&nbsp;/&nbsp;`r n_etu`]{.valeur}
+[lycéen·ne·s / étudiant·e·s]{.etiquette}
 :::
 
-:::
+```{=html}
+</div>
+```
 
 ::: {.callout-tip appearance="simple"}
 ## Résultat principal
-Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r percent(cl$part_choisie[1], accuracy = 1)` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r percent(cl$part_choisie[2], accuracy = 1)`) et **`r tolower(cl$libelle[3])`** (`r percent(cl$part_choisie[3], accuracy = 1)`). Le détail est donné dans la page [Classement](classement.qmd).
+Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](classement.qmd).
 :::
 
 <p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](methode.qmd)).</p>

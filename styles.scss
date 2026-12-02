@@ -15,12 +15,24 @@ h3 { margin-top: 1.6rem; font-weight: 600; }
 .quarto-title-meta, .subtitle { color: #5b6673; }
 
 /* Chiffres clés de l'accueil */
-.chiffre {
-  background: #f5f8fb; border: 1px solid #e3e9f0; border-radius: 12px;
-  padding: 1.1rem 1rem; height: 100%; text-align: center;
+.chiffres {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem;
+  margin: 1.4rem 0 1.6rem;
 }
-.chiffre .valeur { display: block; font-size: 2.1rem; font-weight: 700; color: #1f6fa8; line-height: 1.1; }
-.chiffre .etiquette { display: block; margin-top: .35rem; font-size: .88rem; color: #5b6673; text-align: center; }
+@media (max-width: 900px) { .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chiffre {
+  background: #f5f8fb; border: 1px solid #e3e9f0; border-top: 3px solid #2c7fb8;
+  border-radius: 10px; padding: .95rem 1.1rem 1rem;
+}
+.chiffre p { margin: 0; text-align: left; hyphens: none; }
+.chiffre .valeur {
+  display: block; font-size: 2rem; font-weight: 700; color: #1f6fa8; line-height: 1.1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.chiffre .etiquette {
+  display: block; margin-top: .4rem; font-size: .86rem; line-height: 1.35; color: #5b6673;
+  text-align: left; hyphens: none;
+}
 p.maj { font-size: .85rem; color: #6b7682; text-align: left; }
 
 /* Tableaux flextable : largeur maîtrisée et défilement horizontal sur téléphone */
