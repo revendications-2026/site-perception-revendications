@@ -1,20 +1,21 @@
 project:
   type: website
   output-dir: _site
+  execute-dir: project       # les chemins des scripts partent de la racine du dépôt
   render:
     - index.qmd
-    - repondants.qmd
-    - classement.qmd
-    - croisements.qmd
-    - periode.qmd
-    - textes.qmd
-    - passation.qmd
-    - 04_graphs_conso.Rmd
-    - methode.qmd
+    - pages/repondants.qmd
+    - pages/classement.qmd
+    - pages/croisements.qmd
+    - pages/periode.qmd
+    - pages/textes.qmd
+    - pages/passation.qmd
+    - pages/04_graphs_conso.Rmd
+    - pages/methode.qmd
 
 lang: fr
-bibliography: senso_biblio.bib
-csl: apa.csl
+bibliography: ressources/senso_biblio.bib
+csl: ressources/apa.csl
 link-citations: true
 
 website:
@@ -26,23 +27,23 @@ website:
     left:
       - href: index.qmd
         text: Accueil
-      - href: repondants.qmd
+      - href: pages/repondants.qmd
         text: Répondants
-      - href: classement.qmd
+      - href: pages/classement.qmd
         text: Classement
-      - href: croisements.qmd
+      - href: pages/croisements.qmd
         text: Selon le profil
-      - href: periode.qmd
+      - href: pages/periode.qmd
         text: Période et engagement
-      - href: textes.qmd
+      - href: pages/textes.qmd
         text: Réponses libres
       - text: Annexes
         menu:
-          - href: passation.qmd
+          - href: pages/passation.qmd
             text: Conditions de passation
-          - href: 04_graphs_conso.Rmd
+          - href: pages/04_graphs_conso.Rmd
             text: Tableaux de synthèse
-          - href: methode.qmd
+          - href: pages/methode.qmd
             text: Méthode et mise à jour
     right:
       - icon: github
@@ -54,7 +55,7 @@ website:
 
 format:
   html:
-    theme: [cosmo, styles.scss]
+    theme: [cosmo, ressources/styles.scss]
     toc: true
     toc-location: right
     toc-title: "Sur cette page"

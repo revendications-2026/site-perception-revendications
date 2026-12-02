@@ -1,0 +1,347 @@
+---
+title: "Profil des consommateurs"
+subtitle: "Graphiques intégrés avec flextable"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(flextable)
+
+set_flextable_defaults(
+  font.family = "Arial", font.size = 10,
+  theme_fun = theme_vanilla, padding = 4
+)
+
+load("etude_perception.RData")   # contient juge_profil, juge_produit, ...
+
+# Consommateurs ayant réalisé la tâche de choix
+conso <- juge_profil |>
+  filter(juge %in% juge_produit$juge) |>
+  # échelles 1 à 5 rangées en facteurs ordonnés par le script de lecture -> nombres
+  mutate(across(matches("^(attentes|gestion|engagement)_(avant|vacances|rentree)$"),
+                ~ as.numeric(as.character(.x)))) |>
+  mutate(across(c(csp_parent1, csp_parent2),
+                ~ factor(sub(" \\(.*", "", as.character(.x)))))
+
+n_conso <- nrow(conso)
+```
+
+Analyse des **`r n_conso` consommateurs** (juges) ayant réalisé la tâche de
+comparaison par paires.
+
+# 1. Profil socio-démographique
+
+```{r profil}
+vars_profil <- c(
+  statut = "Statut", age = "Âge", secteur = "Secteur",
+  boursier = "Boursier", parents_education_nationale = "Parent(s) Éduc. nat.",
+  csp_parent1 = "CSP parent 1", csp_parent2 = "CSP parent 2"
+)
+
+tab_profil <- lapply(names(vars_profil), function(v) {
+  conso |>
+    mutate(modalite = forcats::fct_na_value_to_level(.data[[v]], "Non renseigné")) |>
+    count(modalite) |>
+    mutate(variable = vars_profil[[v]],
+           modalite = as.character(modalite),
+           pct = n / sum(n))
+}) |>
+  bind_rows() |>
+  group_by(variable) |>
+  arrange(desc(n), .by_group = TRUE) |>
+  ungroup() |>
+  mutate(variable = factor(variable, levels = vars_profil)) |>
+  arrange(variable) |>
+  mutate(variable = as.character(variable), barre = pct)
+
+ft_profil <- tab_profil |>
+  flextable(col_keys = c("variable", "modalite", "n", "pct", "barre")) |>
+  set_header_labels(variable = "Variable", modalite = "Modalité",
+                    n = "Effectif", pct = "%", barre = "") |>
+  colformat_double(j = "pct", digits = 1,
+                   suffix = " %") |>
+  compose(j = "pct", value = as_paragraph(sprintf("%.1f %%", pct * 100))) |>
+  compose(j = "barre", value = as_paragraph(
+    minibar(value = barre, max = 1, barcol = "#2C7FB8", bg = "#E8EEF4",
+            height = .15, width = 1.5)
+  )) |>
+  merge_v(j = "variable") |>
+  valign(j = "variable", valign = "top") |>
+  bold(j = "variable") |>
+  color(i = ~ modalite == "Non renseigné", j = c("modalite", "n", "pct"),
+        color = "grey50") |>
+  align(j = c("n", "pct"), align = "center", part = "all") |>
+  width(j = "modalite", width = 3) |>
+  fix_border_issues() |>
+  hline(i = ~ variable != lead(variable, default = ""),
+        border = officer::fp_border(color = "grey60")) |>
+  set_caption("Caractéristiques des consommateurs") |>
+  add_footer_lines(paste0("N = ", n_conso,
+                          ". Barre : part de la modalité dans la variable."))
+
+ft_profil
+```
+
+# 2. Attentes, gestion et engagement selon la période
+
+Trois questions (échelle 1 à 5) posées pour trois périodes : avant, pendant les
+vacances, à la rentrée. Chaque ligne montre le diagramme en barres des
+réponses (`gg_chunk`) et la moyenne sur l'échelle 1–5 (`linerange`).
+
+```{r echelles}
+echelles <- conso |>
+  select(juge, matches("^(attentes|gestion|engagement)_")) |>
+  pivot_longer(-juge, names_to = c("dimension", "periode"),
+               names_sep = "_", values_to = "note") |>
+  filter(!is.na(note)) |>
+  mutate(dimension = factor(dimension, c("attentes", "gestion", "engagement"),
+                            c("Attentes", "Gestion", "Engagement")),
+         periode = factor(periode, c("avant", "vacances", "rentree"),
+                          c("Avant", "Vacances", "Rentrée")))
+
+pal_dim <- c(Attentes = "#2C7FB8", Gestion = "#41AB5D", Engagement = "#D95F0E")
+
+tab_echelles <- echelles |>
+  group_by(dimension, periode) |>
+  summarise(n = n(), moyenne = mean(note), et = sd(note),
+            notes = list(note), .groups = "drop") |>
+  arrange(dimension, periode) |>
+  mutate(repartition = NA, position = moyenne)
+
+tab_echelles$gg <- Map(function(notes, dim) {
+  ggplot(data.frame(note = factor(notes, levels = 1:5)), aes(note)) +
+    geom_bar(fill = pal_dim[[as.character(dim)]], width = .8) +
+    scale_x_discrete(drop = FALSE) +
+    theme_void()
+}, tab_echelles$notes, tab_echelles$dimension)
+
+tab_echelles |>
+  mutate(dimension = as.character(dimension),
+         periode = as.character(periode)) |>
+  flextable(col_keys = c("dimension", "periode", "n", "moyenne", "et",
+                         "position", "repartition")) |>
+  set_header_labels(dimension = "Dimension", periode = "Période", n = "N",
+                    moyenne = "Moyenne", et = "Écart-type",
+                    position = "Moyenne (1 → 5)",
+                    repartition = "Répartition des notes 1 à 5") |>
+  colformat_double(j = c("moyenne", "et"), digits = 2) |>
+  compose(j = "position", value = as_paragraph(
+    linerange(value = position, min = 1, max = 5, rangecol = "#BDBDBD",
+              stickcol = "#B2182B", height = .15, width = 1.3)
+  )) |>
+  compose(j = "repartition", value = as_paragraph(
+    gg_chunk(value = gg, width = 1.6, height = .45)
+  )) |>
+  merge_v(j = "dimension") |>
+  valign(j = "dimension", valign = "top") |>
+  bold(j = "dimension") |>
+  align(j = c("n", "moyenne", "et"), align = "center", part = "all") |>
+  fix_border_issues() |>
+  set_caption("Réponses aux échelles attentes / gestion / engagement") |>
+  add_footer_lines("Barres : effectifs des notes 1, 2, 3, 4, 5 (de gauche à droite).")
+```
+
+# 3. Comparaison lycéen·nes / étudiant·es
+
+Moyenne des échelles par statut, colorée en carte de chaleur (1 = clair,
+5 = foncé), avec une mini-barre pour l'écart entre les deux groupes.
+
+```{r statut}
+par_statut <- echelles |>
+  inner_join(select(conso, juge, statut), by = "juge") |>
+  filter(statut %in% c("Lycéen·ne", "Étudiant·e")) |>
+  group_by(dimension, periode, statut) |>
+  summarise(moyenne = mean(note), .groups = "drop") |>
+  pivot_wider(names_from = statut, values_from = moyenne) |>
+  mutate(ecart = `Étudiant·e` - `Lycéen·ne`, barre_ecart = abs(ecart),
+         dimension = as.character(dimension), periode = as.character(periode))
+
+pal <- scales::col_numeric(c("#FFF7EC", "#FDBB84", "#D7301F"), domain = c(1, 5))
+n_stat <- table(conso$statut)
+
+par_statut |>
+  flextable(col_keys = c("dimension", "periode", "Lycéen·ne", "Étudiant·e",
+                         "ecart", "barre_ecart")) |>
+  set_header_labels(dimension = "Dimension", periode = "Période",
+                    ecart = "Écart (Étu. − Lyc.)", barre_ecart = "|Écart|") |>
+  colformat_double(j = c("Lycéen·ne", "Étudiant·e", "ecart"), digits = 2) |>
+  bg(j = c("Lycéen·ne", "Étudiant·e"), bg = pal) |>
+  color(i = ~ ecart > 0, j = "ecart", color = "#1B7837") |>
+  color(i = ~ ecart < 0, j = "ecart", color = "#B2182B") |>
+  compose(j = "barre_ecart", value = as_paragraph(
+    minibar(value = barre_ecart, max = max(par_statut$barre_ecart),
+            barcol = ifelse(par_statut$ecart > 0, "#1B7837", "#B2182B"),
+            bg = "transparent", height = .15, width = 1)
+  )) |>
+  merge_v(j = "dimension") |>
+  valign(j = "dimension", valign = "top") |>
+  bold(j = "dimension") |>
+  align(j = c("Lycéen·ne", "Étudiant·e", "ecart"), align = "center", part = "all") |>
+  fix_border_issues() |>
+  set_caption("Moyenne des échelles selon le statut") |>
+  add_footer_lines(sprintf(
+    "Lycéen·nes : n = %d ; étudiant·es : n = %d (statut « Autre », n = %d, non représenté). Vert : plus élevé chez les étudiant·es ; rouge : chez les lycéen·nes.",
+    n_stat[["Lycéen·ne"]], n_stat[["Étudiant·e"]], n_stat[["Autre"]]))
+```
+
+# 4. Comportement pendant la passation
+
+Indicateurs de qualité des réponses. Pour la lisibilité, les distributions
+sont tronquées au 95ᵉ centile (les valeurs extrêmes, ex. sessions laissées
+ouvertes, écrasent sinon les graphiques).
+
+```{r passation}
+indic <- c(
+  duree_min       = "Durée totale (min)",
+  lecture_s       = "Temps de lecture des consignes (s)",
+  rt_median_s     = "Temps de réponse médian (s)",
+  part_choix_droite = "Part de choix à droite",
+  n_retours       = "Nombre de retours en arrière",
+  n_legitimes     = "Nb de revendications jugées légitimes"
+)
+
+passation <- conso |>
+  transmute(duree_min = duree_totale_s / 60,
+            lecture_s = temps_lecture_ms / 1000,
+            rt_median_s = rt_median_ms / 1000,
+            part_choix_droite, n_retours, n_legitimes) |>
+  pivot_longer(everything(), names_to = "code", values_to = "valeur") |>
+  filter(!is.na(valeur)) |>
+  group_by(code) |>
+  summarise(mediane = median(valeur),
+            q1 = quantile(valeur, .25), q3 = quantile(valeur, .75),
+            max = max(valeur),
+            valeurs = list(valeur[valeur <= quantile(valeur, .95)]),
+            .groups = "drop") |>
+  mutate(indicateur = indic[code], boite = NA, densite = NA) |>
+  arrange(match(code, names(indic)))
+
+passation |>
+  flextable(col_keys = c("indicateur", "mediane", "q1", "q3", "max",
+                         "boite", "densite")) |>
+  set_header_labels(indicateur = "Indicateur", mediane = "Médiane",
+                    q1 = "Q1", q3 = "Q3", max = "Max",
+                    boite = "Boîte à moustaches", densite = "Densité") |>
+  colformat_double(j = c("mediane", "q1", "q3", "max"), digits = 2) |>
+  compose(j = "boite", value = as_paragraph(
+    plot_chunk(value = valeurs, type = "box", border = "#636363",
+               col = "#A6BDDB", width = 1.5, height = .3, free_scale = TRUE)
+  )) |>
+  compose(j = "densite", value = as_paragraph(
+    plot_chunk(value = valeurs, type = "density", col = "#6A51A3",
+               width = 1.5, height = .35, free_scale = TRUE)
+  )) |>
+  bg(i = ~ code == "part_choix_droite", bg = "#F7F7F7") |>
+  align(j = c("mediane", "q1", "q3", "max"), align = "center", part = "all") |>
+  width(j = "indicateur", width = 2.6) |>
+  set_caption("Indicateurs de passation des consommateurs") |>
+  add_footer_lines("Chaque graphique a sa propre échelle (free_scale = TRUE). Une part de choix à droite proche de 0,5 indique l'absence de biais de position.")
+```
+
+# 5. Répartition géographique des répondants
+
+Le département est déduit des deux premiers chiffres du code postal (Corse :
+`200xx–201xx` → 2A, `202xx–206xx` → 2B). Les effectifs sont regroupés en
+**classes**, représentées par des couleurs **qualitatives** (palette
+Okabe-Ito, lisible par les daltonien·nes) : aucune couleur n'est « plus
+foncée » qu'une autre, la carte ne suggère donc pas d'ordre entre classes.
+
+```{r carte, fig.width = 8, fig.height = 8}
+library(sf)
+
+departements <- st_read("ressources/cartes/departements.geojson", quiet = TRUE)
+
+rep_dep <- conso |>
+  filter(grepl("^[0-9]{5}$", code_postal)) |>
+  mutate(code = case_when(
+    substr(code_postal, 1, 2) == "20" & substr(code_postal, 3, 3) %in% c("0", "1") ~ "2A",
+    substr(code_postal, 1, 2) == "20" ~ "2B",
+    substr(code_postal, 1, 2) == "97" ~ substr(code_postal, 1, 3),
+    TRUE ~ substr(code_postal, 1, 2)
+  )) |>
+  count(code, name = "n")
+
+# Classes d'effectifs
+bornes  <- c(0, 9, 19, 99, Inf)
+classes <- c("1 – 9", "10 – 19", "20 – 99", "100 et +")
+
+carte <- departements |>
+  left_join(rep_dep, by = "code") |>
+  mutate(classe = cut(n, breaks = bornes, labels = classes))
+
+n_hors_carte <- sum(rep_dep$n[!rep_dep$code %in% departements$code])
+
+# Palette qualitative (Okabe-Ito) : teintes distinctes, sans progression
+pal_classes <- setNames(
+  c("#FFAAAA", "#F6BE14", "#86BD92", "#FF7E5A"),
+  classes
+)
+
+echelle <- scale_fill_manual(
+  values = pal_classes, drop = FALSE, na.value = "grey90",
+  na.translate = TRUE, labels = c(classes, "0"),
+  name = "Nombre de\nrépondants"
+)
+
+# Zoom sur Paris et la petite couronne (Paris est trop petit sur la carte nationale)
+idf <- carte |> filter(code %in% c("75", "92", "93", "94"))
+zoom_idf <- ggplot(idf) +
+  geom_sf(aes(fill = classe), colour = "white", linewidth = .3) +
+  geom_sf_label(aes(label = ifelse(is.na(n), "0", n)), size = 3,
+                fill = "white", label.size = 0, label.padding = unit(.1, "lines")) +
+  echelle +
+  labs(title = "Paris et petite couronne") +
+  theme_void(base_size = 8) +
+  theme(legend.position = "none",
+        plot.title = element_text(hjust = .5),
+        plot.background = element_rect(fill = "white", colour = "grey60"))
+
+carte_fr <- ggplot(carte) +
+  geom_sf(aes(fill = classe), colour = "white", linewidth = .2) +
+  echelle +
+  labs(
+    title = "Nombre de répondants par département",
+    subtitle = sprintf("%d répondants localisés dans %d départements (gris : aucun répondant)",
+                       sum(carte$n, na.rm = TRUE), sum(!is.na(carte$n))),
+    caption = if (n_hors_carte > 0)
+      sprintf("%d répondant(s) hors métropole non représenté(s).", n_hors_carte) else NULL
+  ) +
+  theme_void(base_size = 12) +
+  theme(legend.position = "right",
+        plot.title = element_text(face = "bold"))
+
+# encart en bas à gauche (océan Atlantique, zone vide)
+carte_fr + patchwork::inset_element(zoom_idf, left = 0, bottom = 0,
+                                    right = .24, top = .26, align_to = "panel")
+```
+
+```{r top_dep}
+rep_dep |>
+  left_join(st_drop_geometry(departements), by = "code") |>
+  arrange(desc(n)) |>
+  mutate(pct = n / sum(n), barre = pct) |>
+  slice_head(n = 10) |>
+  flextable(col_keys = c("code", "nom", "n", "pct", "barre")) |>
+  set_header_labels(code = "Dép.", nom = "Département", n = "Répondants",
+                    pct = "%", barre = "") |>
+  compose(j = "pct", value = as_paragraph(sprintf("%.1f %%", pct * 100))) |>
+  compose(j = "barre", value = as_paragraph(
+    minibar(value = barre, max = 1, barcol = "#B63679", bg = "#F3E6EE",
+            height = .15, width = 1.5)
+  )) |>
+  align(j = c("code", "n", "pct"), align = "center", part = "all") |>
+  autofit() |>
+  set_caption("Les 10 départements comptant le plus de répondants")
+```
+
+

@@ -311,7 +311,7 @@ const CIN = __DONNEES__, META = __META__;
 script <- sub("__DONNEES__", toJSON(donnees, auto_unbox = TRUE, digits = 6), script, fixed = TRUE)
 script <- sub("__META__", toJSON(meta, auto_unbox = TRUE), script, fixed = TRUE)
 
-frise <- paste(readLines("frise_macron_gouvernement.html", encoding = "UTF-8", warn = FALSE), collapse = "\n")
+frise <- paste(readLines("pages/periode_morceaux/frise_macron_gouvernement.html", encoding = "UTF-8", warn = FALSE), collapse = "\n")
 frise <- sub("const H=440, MID=250, STEM=44, CARD_H=86, MIN_STEP=86, PAD=90",
              "const H=310, MID=180, STEM=22, CARD_H=80, MIN_STEP=62, PAD=68", frise, fixed = TRUE)
 # Dates des périodes dans les titres des bandes (mêmes bornes que les données de la frise)

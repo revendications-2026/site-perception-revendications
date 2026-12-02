@@ -1,6 +1,6 @@
 # Données des participants : jamais dans le dépôt
 donnees_brutes/*
-!donnees_brutes/.gitkeep
+!donnees_brutes/README.md
 resultats/
 etude_perception.RData
 *.RData

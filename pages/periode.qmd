@@ -5,7 +5,7 @@ description: "Attentes, jugement sur la gestion et engagement, avant, pendant et
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 ```
 
 ## Notes moyennes par période
@@ -81,5 +81,5 @@ percep |>
   theme(legend.position = "top")
 ```
 
-```{r, child = "Analyse_mouvement_lyceen_2026.Rmd"}
+```{r, child = "pages/periode_morceaux/Analyse_mouvement_lyceen_2026.Rmd"}
 ```

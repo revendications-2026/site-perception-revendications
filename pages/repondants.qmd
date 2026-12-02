@@ -5,7 +5,7 @@ description: "Qui a répondu : statut, âge, lieu de résidence, milieu social."
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 ```
 
 ## Effectifs
@@ -56,9 +56,9 @@ Le code postal de résidence indique que les répondants viennent de `r n_dep` d
 library(sf)
 library(patchwork)
 
-fond_dep <- st_read("cartes/departements.geojson", quiet = TRUE) |>
+fond_dep <- st_read("ressources/cartes/departements.geojson", quiet = TRUE) |>
   st_transform(2154)                                  # Lambert 93
-fond_paris <- st_read("cartes/arrondissements_paris.geojson", quiet = TRUE) |>
+fond_paris <- st_read("ressources/cartes/arrondissements_paris.geojson", quiet = TRUE) |>
   st_transform(2154) |>
   mutate(arr = as.integer(c_ar))
 

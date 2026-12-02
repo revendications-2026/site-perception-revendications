@@ -5,7 +5,7 @@ description: "Quelles revendications les répondants jugent-ils les plus urgente
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 
 essais_c <- base_complete |>
   filter(participant %in% rep$participant) |>

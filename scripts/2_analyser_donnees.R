@@ -8,7 +8,7 @@
 #      à côté de ce script. S'il y en a plusieurs, le PLUS RÉCENT est lu.
 #      (Sans dossier "donnees_brutes", une fenêtre vous demande le fichier.)
 #   3. Ouvrir le projet (fichier .Rproj) dans RStudio, puis lancer ce script avec "Source"
-#      (ou, dans un terminal, depuis le dossier du projet : Rscript R/analyser_donnees.R).
+#      (ou, dans un terminal, depuis le dossier du projet : Rscript scripts/2_analyser_donnees.R).
 #   Sur GitHub, le bouton « Run workflow » fait tout cela automatiquement.
 #   Rien n'est conservé d'un lancement à l'autre : le dossier "resultats" est
 #   vidé puis reconstruit à chaque fois, avec le fichier le plus récent seulement.
@@ -78,10 +78,10 @@ suppressPackageStartupMessages({ library(jsonlite); library(dplyr); library(tidy
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 # Dossier du projet : le script est lancé depuis la racine du projet (projet RStudio,
-# ou « Rscript R/analyser_donnees.R » dans un terminal ou sur GitHub).
+# ou « Rscript scripts/2_analyser_donnees.R » dans un terminal ou sur GitHub).
 dossier_script <- getwd()
-if (!dir.exists(file.path(dossier_script, "R")) && basename(dossier_script) == "R")
-  dossier_script <- dirname(dossier_script)   # lancé depuis le dossier R/
+if (basename(dossier_script) == "scripts")
+  dossier_script <- dirname(dossier_script)   # lancé depuis le dossier scripts/
 dossier_brut   <- file.path(dossier_script, "donnees_brutes")
 dossier_sortie <- file.path(dossier_script, "resultats")
 

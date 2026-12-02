@@ -5,7 +5,7 @@ description: "Ce que les répondants proposent au gouvernement, d'après la ques
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 
 # Réponses à la question ouverte (répondants complets uniquement)
 txt <- rep |>

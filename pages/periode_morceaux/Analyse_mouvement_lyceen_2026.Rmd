@@ -319,7 +319,7 @@ La frise ci-dessous est celle qui a été montrée aux répondants ; sous chaque
 local(envir = ana, {
   # Frise interactive : même code que Cinetique.Rmd (source unique), exécuté à part
   # pour ne pas mélanger ses variables avec celles du rapport. Affichée en pleine largeur.
-  l <- readLines("Cinetique.Rmd", encoding = "UTF-8")
+  l <- readLines("pages/periode_morceaux/Cinetique.Rmd", encoding = "UTF-8")
   env <- new.env()
   eval(parse(text = l[(grep("^```\\{r", l)[1] + 1):(grep("^# Affichage", l) - 1)], encoding = "UTF-8"), envir = env)
   htmltools::div(

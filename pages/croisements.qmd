@@ -5,7 +5,7 @@ description: "Les revendications choisies diffèrent-elles selon le statut, le m
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 ```
 
 Cette page croise les deux parties de l'étude : le **classement des revendications** (voir [Classement](classement.qmd)) et le **profil des répondants** (voir [Profil des répondants](repondants.qmd)). Pour chaque lycéen·ne ou étudiant·e, le score d'une revendication est la part des comparaisons où elle a été choisie quand elle était proposée. On compare ensuite ces scores entre groupes (moyenne et intervalle de confiance à 95 %), avec un test par revendication (Wilcoxon pour deux groupes, Kruskal-Wallis au-delà) et une correction de Holm pour les dix tests.

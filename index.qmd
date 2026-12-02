@@ -7,7 +7,7 @@ toc: true
 
 ```{r}
 #| include: false
-source("R/commun.R")
+source("scripts/commun.R")
 cl <- classement |> mutate(code = as.character(code))
 date_maj <- format(date_donnees, "%d/%m/%Y à %Hh%M", tz = "Europe/Paris")
 pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
@@ -37,9 +37,9 @@ pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 </div>
 ```
 
-**Résultat principal.** Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](classement.qmd).
+**Résultat principal.** Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r pc(cl$part_choisie[1])` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r pc(cl$part_choisie[2])`) et **`r tolower(cl$libelle[3])`** (`r pc(cl$part_choisie[3])`). Le détail est donné dans la page [Classement](pages/classement.qmd).
 
-<p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](methode.qmd)).</p>
+<p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](pages/methode.qmd)).</p>
 
 ## Contexte
 
@@ -74,9 +74,9 @@ Pour hiérarchiser les dix revendications, l'étude repose sur une comparaison p
 
 | Page | Contenu |
 |---|---|
-| [Profil des répondants](repondants.qmd) | Statut, âge, lieu de résidence, milieu social (covariables seules) |
-| [Classement](classement.qmd) | Classement des revendications par urgence |
-| [Revendications selon le profil](croisements.qmd) | Les deux ensemble : le classement varie-t-il selon le profil ? |
-| [Période et engagement](periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
-| [Réponses libres](textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
-| [Annexes](passation.qmd) | Conditions de passation et tableaux de synthèse |
+| [Profil des répondants](pages/repondants.qmd) | Statut, âge, lieu de résidence, milieu social (covariables seules) |
+| [Classement](pages/classement.qmd) | Classement des revendications par urgence |
+| [Revendications selon le profil](pages/croisements.qmd) | Les deux ensemble : le classement varie-t-il selon le profil ? |
+| [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
+| [Réponses libres](pages/textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
+| [Annexes](pages/passation.qmd) | Conditions de passation et tableaux de synthèse |

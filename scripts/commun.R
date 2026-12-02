@@ -1,7 +1,7 @@
 # ============================================================================
 # COMMUN.R : préparation partagée par toutes les pages du site
 # (reprise des blocs setup, localisation et calc-* du document de classe Doc_mere)
-# Lit etude_perception.RData, produit par R/analyser_donnees.R.
+# Lit etude_perception.RData, produit par scripts/2_analyser_donnees.R.
 # ============================================================================
 
 

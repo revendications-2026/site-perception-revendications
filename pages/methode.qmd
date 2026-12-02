@@ -9,9 +9,9 @@ Le questionnaire a été programmé avec jsPsych et hébergé sur **MindProbe**,
 
 ## Chaîne de traitement
 
-1. **Téléchargement** : `R/telecharger_jatos.sh` interroge l'API de JATOS avec un jeton d'accès personnel (stocké dans les secrets GitHub, jamais dans le code) et récupère toutes les réponses de l'étude.
-2. **Nettoyage** : `R/analyser_donnees.R` lit l'export, reconnaît le format, garde la dernière réponse de chaque page en cas de retour en arrière, repère les participants complets (30 paires et page de fin) et applique le filtre de légitimité (participant écarté s'il juge 6 revendications ou moins légitimes). Il écrit `etude_perception.RData`.
-3. **Analyses** : chaque page du site charge ce fichier via `R/commun.R` (variables communes : statut, zone de résidence, milieu économique, profils de ménage, scores des revendications), puis calcule ses propres figures et tableaux.
+1. **Téléchargement** : `scripts/1_telecharger_jatos.sh` interroge l'API de JATOS avec un jeton d'accès personnel (stocké dans les secrets GitHub, jamais dans le code) et récupère toutes les réponses de l'étude.
+2. **Nettoyage** : `scripts/2_analyser_donnees.R` lit l'export, reconnaît le format, garde la dernière réponse de chaque page en cas de retour en arrière, repère les participants complets (30 paires et page de fin) et applique le filtre de légitimité (participant écarté s'il juge 6 revendications ou moins légitimes). Il écrit `etude_perception.RData`.
+3. **Analyses** : chaque page du site charge ce fichier via `scripts/commun.R` (variables communes : statut, zone de résidence, milieu économique, profils de ménage, scores des revendications), puis calcule ses propres figures et tableaux.
 4. **Publication** : Quarto assemble les pages en site web, publié sur GitHub Pages.
 
 Tous les chiffres cités dans le texte sont calculés au moment du rendu : ils se mettent à jour avec les données. Les phrases d'interprétation, elles, ont été écrites à partir des données disponibles lors de la rédaction. Il faut les relire si les résultats changent nettement.
@@ -24,8 +24,8 @@ Pour travailler sur son ordinateur (RStudio) :
 
 ```bash
 export JATOS_TOKEN="jap_..."        # jeton personnel MindProbe
-bash R/telecharger_jatos.sh          # ou déposer un export manuel dans donnees_brutes/
-Rscript R/analyser_donnees.R
+bash scripts/1_telecharger_jatos.sh          # ou déposer un export manuel dans donnees_brutes/
+Rscript scripts/2_analyser_donnees.R
 quarto render                        # puis ouvrir _site/index.html
 ```
 

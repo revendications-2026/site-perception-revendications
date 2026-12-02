@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Télécharge toutes les réponses de l'étude depuis l'API de JATOS (MindProbe)
-# et les dépose dans donnees_brutes/ (fichier lu ensuite par R/analyser_donnees.R).
+# et les dépose dans donnees_brutes/ (fichier lu ensuite par scripts/2_analyser_donnees.R).
 # Variables : JATOS_TOKEN (obligatoire, jeton personnel « jap_... »),
 #             JATOS_URL (défaut : https://jatos.mindprobe.eu), JATOS_STUDY_ID (défaut : 29874).
 set -euo pipefail
