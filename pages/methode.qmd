@@ -35,7 +35,8 @@ quarto render                        # puis ouvrir _site/index.html
 - **Modèle de Bradley-Terry** : régression logistique sur les choix, forces centrées, qui corrige les différences d'adversaires tirés au hasard.
 - **Comparaisons de groupes** : score individuel par revendication, test de Wilcoxon (deux groupes) ou de Kruskal-Wallis, correction de Holm sur les dix revendications.
 - **Milieu social** : indice construit à partir de la PCS des deux parents (nomenclature DEPP) et du statut de boursier ; ACM sur la PCS du ménage, la bourse et le lien avec l'Éducation nationale.
-- **Réponses libres** : repérage de thèmes par mots-clés et fréquence des mots, sans publication des réponses.
+- **Réponses libres** : repérage de thèmes par mots-clés et fréquence des mots.
+- **Analyse textuelle** : AFC du tableau réponses × mots, puis classification hiérarchique en six thèmes, illustrés par quelques réponses typiques. L'analyse est figée sur les réponses reçues jusqu'au 18/11/2026 (résultat JATOS n° 1321452), pour que les thèmes nommés à la main restent justes après chaque mise à jour.
 
 ## Environnement logiciel
 

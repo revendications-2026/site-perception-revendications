@@ -10,6 +10,7 @@ project:
     - pages/croisements.qmd
     - pages/periode.qmd
     - pages/textes.qmd
+    - pages/analyse_textuelle.qmd
     - pages/conclusion.qmd
     - pages/04_graphs_conso.Rmd
     - pages/methode.qmd
@@ -38,6 +39,8 @@ website:
         text: Période
       - href: pages/textes.qmd
         text: Réponses libres
+      - href: pages/analyse_textuelle.qmd
+        text: Analyse textuelle
       - href: pages/conclusion.qmd
         text: Conclusion
       - text: Annexes

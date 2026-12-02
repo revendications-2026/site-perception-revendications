@@ -102,5 +102,6 @@ Au total, `r n_valide` personnes ont validé la page de lecture des revendicatio
 | [Classement](pages/croisements.qmd) | Le classement selon le profil des répondants, avec exploration interactive |
 | [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
 | [Réponses libres](pages/textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
+| [Analyse textuelle](pages/analyse_textuelle.qmd) | Les six grandes familles de mesures proposées (AFC et classification), avec des réponses typiques ; analyse arrêtée au 18/11/2026 |
 | [Conclusion](pages/conclusion.qmd) | Classement, profils et limites |
 | [Annexes](pages/06_bradley_terry.Rmd) | Détail du modèle de Bradley-Terry, tableaux de synthèse, méthode |

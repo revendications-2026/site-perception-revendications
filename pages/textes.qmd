@@ -80,7 +80,7 @@ top_th <- as.character(freq_theme$theme[1:3])
 
 ::: {.callout-note appearance="simple"}
 ## Confidentialité
-Les réponses libres peuvent contenir des informations personnelles (prénoms, établissements). Elles ne sont donc **pas publiées** sur ce site : seuls des comptages agrégés sont présentés.
+Les réponses libres peuvent contenir des informations personnelles (prénoms, établissements). Elles ne sont donc **pas publiées** sur cette page : seuls des comptages agrégés sont présentés. La page [Analyse textuelle](analyse_textuelle.qmd) cite quelques réponses typiques, relues au préalable.
 :::
 
 ## Thèmes abordés

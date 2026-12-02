@@ -31,6 +31,7 @@ MindProbe (JATOS) et se met à jour d'un clic.
 | La période et l'engagement (+ annexes A, B, C) | `pages/periode.qmd` |
 | La frise et le graphique interactif de la période | `pages/periode_morceaux/Cinetique.Rmd`, `frise_macron_gouvernement.html` |
 | Les réponses libres (thèmes, mots-clés) | `pages/textes.qmd` |
+| L'analyse textuelle (AFC, six thèmes, citations) — analyse **figée**, voir plus bas | `pages/analyse_textuelle.qmd` |
 | La conclusion | `pages/conclusion.qmd` |
 | Les tableaux de synthèse | `pages/04_graphs_conso.Rmd` |
 | La page « Méthode et mise à jour » | `pages/methode.qmd` |
@@ -108,5 +109,23 @@ Penser à récupérer les modifications des autres avant de commencer (`git pull
 ## Données et confidentialité
 
 Les réponses des participants (`donnees_brutes/`, `etude_perception.RData`, `resultats/`) sont exclues du dépôt
-et ne sont jamais publiées : le site ne montre que des résultats agrégés, et les réponses libres ne sont
-présentées que sous forme de thèmes et de fréquences.
+et ne sont jamais publiées : le site ne montre que des résultats agrégés. Les réponses libres sont présentées
+sous forme de thèmes et de fréquences ; seule la page « Analyse textuelle » cite quelques réponses typiques
+(environ 3 par thème), relues pour vérifier qu'elles ne contiennent ni nom ni établissement.
+
+## L'analyse textuelle est figée
+
+Les six thèmes de `pages/analyse_textuelle.qmd` ont été nommés et commentés à la main. Si on refaisait la
+classification à chaque mise à jour, de nouvelles réponses changeraient les numéros et le contenu des classes,
+et le texte deviendrait faux. Cette page porte donc toujours sur les mêmes réponses : celles reçues jusqu'au
+18/11/2026, c'est-à-dire jusqu'au résultat JATOS n° 1321452 (`seuil_resultat`, en haut de la page). Le
+bouton « Mettre à jour le site » la reconstruit à l'identique ; les autres pages, elles, intègrent les
+nouvelles réponses.
+
+Pour l'étendre à de nouvelles réponses : changer `seuil_resultat` et `date_seuil`, construire le site, puis
+**relire** les mots caractéristiques et les citations de chaque classe, et corriger `noms_themes` ainsi que
+tous les paragraphes d'interprétation (y compris le sens des axes de la carte des mots). Relire aussi les
+nouvelles citations avant de publier.
+
+Le numéro de résultat (`numero_resultat`) est lu par `scripts/2_analyser_donnees.R` dans le nom des dossiers
+de l'export JATOS (`study_result_...`). Il croît avec la date de passation.
