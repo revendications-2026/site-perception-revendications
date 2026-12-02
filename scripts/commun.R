@@ -12,7 +12,7 @@ library(scales)
 library(FactoMineR)
 library(ggrepel)
 
-theme_set(theme_minimal(base_size = 12))
+source("scripts/presse.R")   # apparence des tableaux et graphiques
 
 # Données : etude_perception.RData, écrit par scripts/2_analyser_donnees.R (même lecture que le
 # bloc d'import du document de classe Doc_mere_complet.qmd). On garde, comme ce document,
@@ -62,10 +62,8 @@ couleurs_statut <- c("Lycéen·ne" = "#2c7fb8",
                      "Étudiant·e" = "#7fcdbb",
                      "Autre" = "#fdae61")
 
-# Mise en forme commune des tableaux flextable
+# Mise en forme commune des tableaux flextable : voir scripts/presse.R
 library(flextable)
-set_flextable_defaults(font.size = 10, padding = 3, big.mark = " ",
-                       decimal.mark = ",", theme_fun = theme_vanilla)
 
 lyc_etu <- c("Lycéen·ne", "Étudiant·e")
 non_rep <- c("Je ne sais pas", "Je préfère ne pas répondre", "Non renseigné")

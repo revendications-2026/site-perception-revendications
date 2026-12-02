@@ -1,0 +1,18 @@
+<div class="presse-entete" role="banner">
+  <div class="presse-filet-haut">
+    <span>Cours de perception du consommateur — M2</span>
+    <span>Étude de perception</span>
+    <span>Revendications 2026</span>
+  </div>
+  <div class="presse-bandeau">
+    <p class="presse-surtitre">Étude par comparaison de paires</p>
+    <p class="presse-titre">Revendications 2026</p>
+  </div>
+</div>
+<script>
+  /* Place le bandeau au-dessus du menu (Quarto insère ce fichier après l'en-tête). */
+  (function () {
+    var b = document.querySelector(".presse-entete"), h = document.getElementById("quarto-header");
+    if (b && h) h.parentNode.insertBefore(b, h);
+  })();
+</script>

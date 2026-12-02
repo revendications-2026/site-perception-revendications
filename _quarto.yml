@@ -27,6 +27,9 @@ website:
   page-navigation: true
   back-to-top-navigation: true
   navbar:
+    title: false
+    background: light
+    collapse: false
     left:
       - href: index.qmd
         text: Accueil
@@ -65,6 +68,9 @@ website:
 format:
   html:
     theme: [cosmo, ressources/styles.scss]
+    include-in-header: ressources/polices.html
+    include-before-body: ressources/bandeau.html
+    include-after-body: ressources/presse.html
     toc: true
     toc-location: right
     toc-title: "Sur cette page"
@@ -85,6 +91,8 @@ knitr:
     warning: false
     fig.align: "center"
     dev: "ragg_png"
+    dev.args:
+      bg: "#f6f1e7"
 
 crossref:
   fig-title: Figure

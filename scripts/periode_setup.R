@@ -58,7 +58,7 @@ local(envir = ana, {
                       xmin = i - 0.48, xmax = i + 0.48, ymin = ymin, ymax = ymax)
 
   theme_rapport <- theme_minimal(base_size = 11) +
-    theme(text = element_text(colour = encre), axis.text = element_text(colour = gris_txt),
+    theme(plot.background = element_rect(fill = "#f6f1e7", colour = NA), text = element_text(colour = encre), axis.text = element_text(colour = gris_txt),
           panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = gris_ligne),
           strip.text = element_text(face = "bold", size = 11, colour = encre),
           legend.position = "bottom", legend.title = element_blank(), plot.title.position = "plot")

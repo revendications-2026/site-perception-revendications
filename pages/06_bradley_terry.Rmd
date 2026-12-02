@@ -1,6 +1,7 @@
 ---
 title: "Modèle de Bradley-Terry"
 description: "Classement des revendications par un modèle de comparaison par paires, avec effet de position, tests entre revendications voisines et qualité d'ajustement."
+body-classes: page-annexe
 ---
 
 ```{r setup, include = FALSE}
@@ -10,10 +11,7 @@ library(dplyr)
 library(ggplot2)
 library(flextable)
 
-set_flextable_defaults(font.size = 10, padding = 3, decimal.mark = ",",
-                       big.mark = " ", theme_fun = theme_vanilla)
-theme_set(theme_minimal(base_size = 12) +
-            theme(plot.title.position = "plot"))
+source("scripts/presse.R")   # apparence commune des tableaux et graphiques
 
 load("etude_perception.RData")   # base_complete, revendications, juge_fusionne...
 

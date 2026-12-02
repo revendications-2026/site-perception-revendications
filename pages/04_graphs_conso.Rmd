@@ -7,6 +7,7 @@ output:
     toc: true
     toc_float: true
     theme: flatly
+body-classes: page-annexe
 ---
 
 ```{r setup, include = FALSE}
@@ -17,10 +18,7 @@ library(tidyr)
 library(ggplot2)
 library(flextable)
 
-set_flextable_defaults(
-  font.family = "Arial", font.size = 10,
-  theme_fun = theme_vanilla, padding = 4
-)
+source("scripts/presse.R")   # apparence commune des tableaux et graphiques
 
 load("etude_perception.RData")   # contient juge_profil, juge_produit, ...
 

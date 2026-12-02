@@ -1,0 +1,32 @@
+<script>
+/* Apparence seulement : légendes « Figure N. » / « Tableau N. » et lettrine du premier paragraphe. */
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("figcaption, .figure-caption, caption").forEach(function (c) {
+    if (c.querySelector(".legende-num")) return;
+    var w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    var t = w.nextNode();
+    while (t && !t.nodeValue.trim()) t = w.nextNode();
+    if (!t) return;
+    var m = t.nodeValue.match(/^(\s*(?:Figure|Tableau) \d+)\s*[.:]\s*/);
+    if (!m) return;
+    var s = document.createElement("span");
+    s.className = "legende-num";
+    s.textContent = m[1].trim() + ". ";
+    t.nodeValue = t.nodeValue.slice(m[0].length);
+    t.parentNode.insertBefore(s, t);
+  });
+  var main = document.querySelector("main#quarto-document-content");
+  if (main) {
+    var ps = main.querySelectorAll("p");
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (p.closest("figure, table, .chiffres, .quarto-title-block, header, #btw, .cell-output-display, blockquote, li, .maj")) continue;
+      if (p.textContent.trim().length < 120) continue;
+      if (p.firstElementChild && p.firstElementChild.tagName === "STRONG" && p.textContent.trim().indexOf(p.firstElementChild.textContent.trim()) === 0) break;
+      if (!/^[A-Za-zÀ-ÿ«]/.test(p.textContent.trim())) continue;
+      p.classList.add("lettrine");
+      break;
+    }
+  }
+});
+</script>
