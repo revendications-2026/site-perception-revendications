@@ -1,11 +1,10 @@
 # ============================================================================
 # COMMUN.R : préparation partagée par toutes les pages du site
-# (reprise des blocs setup, localisation et calc-* du document de classe Doc_mere)
-# Lit etude_perception.RData, produit par scripts/2_analyser_donnees.R.
+# Reprise des blocs setup, localisation et calc-* du document de classe Doc_mere_complet.qmd.
 # ============================================================================
 
 
-# ---- Packages, données et fonctions communes -------------------------------
+# ---- Packages, données et fonctions communes --------------------
 library(dplyr)
 library(ggplot2)
 library(forcats)
@@ -15,9 +14,18 @@ library(ggrepel)
 
 theme_set(theme_minimal(base_size = 12))
 
-# base_complete, juge_produit, juge_profil, juge_fusionne, legitimite,
-# revendications, classement
+# Données : etude_perception.RData, écrit par scripts/2_analyser_donnees.R (même lecture que le
+# bloc d'import du document de classe Doc_mere_complet.qmd). On garde, comme ce document,
+# les seuls questionnaires complets dans juge_fusionne et juge_profil.
 load("etude_perception.RData")
+juge_fusionne <- juge_fusionne[juge_fusionne$complet %in% TRUE, ]
+juge_profil   <- juge_profil[juge_profil$complet %in% TRUE, ]
+fichier_lu <- fichier_donnees
+
+# Statuts de la population visée (un·e collégien·ne ou un statut vide est retiré)
+couleurs_statut <- c("Lycéen·ne" = "#2c7fb8",
+                     "Étudiant·e" = "#7fcdbb",
+                     "Autre" = "#fdae61")
 
 idf <- c("77", "78", "91", "92", "93", "94", "95")
 repondants <- juge_fusionne |>
@@ -25,15 +33,20 @@ repondants <- juge_fusionne |>
   mutate(departement = substr(code_postal, 1, 2),
          zone = case_when(departement == "75" ~ "Paris",
                           departement %in% idf ~ "Reste de l'Île-de-France",
-                          !is.na(departement) ~ "Hors Île-de-France")) |>
-  # échelles 1 à 5 : rangées en facteurs ordonnés par le script de lecture -> nombres pour les moyennes
-  mutate(across(matches("^(attentes|gestion|engagement)_(avant|vacances|rentree)$"),
-                ~ as.numeric(as.character(.x))),
-         across(where(is.factor) & !matches("^age$"), as.character))
+                          !is.na(departement) ~ "Hors Île-de-France"))
 
-n_inscrits <- nrow(repondants)
-rep <- repondants |> filter(complet)     # questionnaires complets
+# Entonnoir : légitimité -> parcours complet -> population analysée
+# (seuil du filtre : sont écartés les répondants qui jugent au plus 6 revendications légitimes)
+leg <- legitimite |> mutate(ecarte = n_legitimes <= 6)
+n_valide   <- nrow(leg)                       # ont validé la page de lecture
+n_ecartes  <- sum(leg$ecarte)
+n_passes   <- n_valide - n_ecartes
+n_complets <- nrow(repondants)                # ont terminé (30 comparaisons + profil)
+rep <- repondants |>
+  filter(complet, statut %in% names(couleurs_statut)) |>
+  mutate(statut = as.character(statut))
 n_rep <- nrow(rep)
+n_hors_cible <- n_complets - n_rep
 
 n_statut <- function(s) sum(rep$statut == s)
 n_lyc   <- n_statut("Lycéen·ne")
@@ -106,7 +119,7 @@ tab_freq <- function(d, vars, groupes = lyc_etu, test = TRUE, par = "statut") {
     autofit()
 }
 
-# ---- Localisation (département, zone) --------------------------------------
+# ---- Localisation (département, zone) --------------------
 # departement et zone sont calculés dans le bloc setup (à partir du code postal)
 rep <- rep |> mutate(dep = departement)
 
@@ -154,7 +167,7 @@ texte_prov <- paste0(paste(top_prov$txt[1:2], collapse = ", "),
 n_lyc_paris <- sum(rep$statut == "Lycéen·ne" & rep$zone == "Paris", na.rm = TRUE)
 n_etu_paris <- sum(rep$statut == "Étudiant·e" & rep$zone == "Paris", na.rm = TRUE)
 
-# ---- Lycéens et étudiants : milieu, profils de ménage, scores des revendications ---
+# ---- Lycéens et étudiants : milieu, profils de ménage, scores --------------------
 jeunes <- rep |> filter(statut %in% lyc_etu)
 prop_g <- function(cond, g) {
   d <- jeunes[jeunes$statut == g, ]
@@ -165,7 +178,7 @@ public  <- function(d) d$secteur == "Public"
 par_en  <- function(d) grepl("^Oui", d$parents_education_nationale)
 cadre   <- function(d) grepl("^Cadres", d$csp_parent1) | grepl("^Cadres", d$csp_parent2)
 
-# --- Indice de milieu économique (voir section dédiée) -----------------------
+# --- Indice de milieu économique (voir la synthèse des covariables) -----------------------
 # PCS regroupée (nomenclature DEPP) : rang 1 à 4 ; retraités classés « moyenne »
 pcs_groupe <- function(x) {
   x <- as.character(x)
@@ -210,6 +223,13 @@ jeunes <- jeunes |>
     secteur2 = case_when(secteur %in% c("Public", "Privé") ~ as.character(secteur)),
     boursier2 = case_when(boursier %in% c("Oui", "Non") ~ as.character(boursier))
   )
+
+# Part d'un milieu économique dans un groupe (définitions reprises de l'ancienne section « Environnement économique »)
+n_j <- nrow(jeunes)
+n_milieu_ok <- sum(!is.na(jeunes$milieu))
+p_mil <- function(m, d = jeunes) pct(sum(d$milieu %in% m), sum(!is.na(d$milieu)))
+p_mil_zone <- function(m, z) p_mil(m, filter(jeunes, zone == z))
+p_mil_stat <- function(m, s) p_mil(m, filter(jeunes, statut == s))
 
 # --- Préférences pour les revendications (scores individuels) ---------------
 lib_court <- c(R01 = "Rénover les établissements", R02 = "Embaucher du personnel",
@@ -289,44 +309,14 @@ diff_txt <- function(var, seuil = 0.05, noms = NULL) {
          paste0(min1(as.character(t$revendication)), " (", t$txt, ")", collapse = ", "))
 }
 
-# ---- Indice de milieu économique -------------------------------------------
-n_j <- nrow(jeunes)
-n_milieu_ok <- sum(!is.na(jeunes$milieu))
-p_mil <- function(m, d = jeunes) pct(sum(d$milieu %in% m), sum(!is.na(d$milieu)))
-p_mil_zone <- function(m, z) p_mil(m, filter(jeunes, zone == z))
-p_mil_stat <- function(m, s) p_mil(m, filter(jeunes, statut == s))
-
-# ---- Profils de ménage -----------------------------------------------------
-prof <- jeunes |>
-  filter(!is.na(menage)) |>
-  group_by(menage) |>
-  summarise(n = n(),
-            bours = mean(boursier %in% "Oui"),
-            en = mean(grepl("^Oui", parents_education_nationale)),
-            en2 = mean(parents_education_nationale %in% "Oui, mes deux parents"),
-            etu = mean(statut == "Étudiant·e"),
-            paris = mean(zone %in% "Paris"),
-            prov = mean(zone %in% "Hors Île-de-France"),
-            prive = mean(secteur %in% "Privé"),
-            .groups = "drop")
-P <- function(m, v) percent(prof[[v]][prof$menage == m], accuracy = 1)
-N <- function(m) prof$n[prof$menage == m]
-n_prof <- sum(prof$n)
-# Score moyen d'une revendication pour un profil
-S <- function(code, m) {
-  sel <- as.character(scores$revendication) == lib_court[[code]] &
-         as.character(scores$menage) %in% m
-  percent(mean(scores$score[sel]), accuracy = 1)
-}
-
-# ---- Secteur public / privé ------------------------------------------------
+# ---- Secteur public / privé --------------------
 n_prive <- sum(jeunes$secteur2 %in% "Privé")
 n_public <- sum(jeunes$secteur2 %in% "Public")
 prv <- filter(jeunes, secteur2 == "Privé")
 pub <- filter(jeunes, secteur2 == "Public")
 couleurs_secteur <- c("Public" = "#4575b4", "Privé" = "#d73027")
 
-# ---- Boursiers -------------------------------------------------------------
+# ---- Boursiers --------------------
 couleurs_bours <- c("Oui" = "#e08214", "Non" = "#8073ac")
 bo <- filter(jeunes, boursier2 == "Oui")
 nb <- filter(jeunes, boursier2 == "Non")

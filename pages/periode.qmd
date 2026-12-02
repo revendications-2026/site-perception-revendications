@@ -1,5 +1,5 @@
 ---
-title: "Perception de la période et engagement"
+title: "Évolution de la perception de la période"
 description: "Attentes, jugement sur la gestion et engagement, avant, pendant et après les vacances de la Toussaint."
 ---
 
@@ -8,78 +8,425 @@ description: "Attentes, jugement sur la gestion et engagement, avant, pendant et
 source("scripts/commun.R")
 ```
 
-## Notes moyennes par période
-
-```{r}
-#| label: calc-perception
-dims <- c(attentes = "Attentes", gestion = "Gestion", engagement = "Engagement")
-periodes <- c(avant = "Avant", vacances = "Vacances", rentree = "Rentrée")
-
-percep <- rep |>
-  select(participant, statut, matches("^(attentes|gestion|engagement)_(avant|vacances|rentree)$")) |>
-  tidyr::pivot_longer(-c(participant, statut),
-                      names_to = c("dimension", "periode"), names_sep = "_",
-                      values_to = "note") |>
-  filter(!is.na(note)) |>
-  mutate(dimension = factor(dims[dimension], levels = dims),
-         periode = factor(periodes[periode], levels = periodes))
-
-moy <- function(dim, per, g = NULL) {
-  d <- percep |> filter(dimension == dim, periode == per)
-  if (!is.null(g)) d <- d |> filter(statut == g)
-  formatC(mean(d$note), format = "f", digits = 1, decimal.mark = ",")
-}
-```
-
-Pour trois périodes (avant, pendant les vacances, à la rentrée), les répondants ont noté leurs attentes, leur jugement sur la gestion et leur engagement. Le @tbl-perception donne les notes moyennes par statut et la @fig-perception leur évolution. Les notes de gestion restent basses (`r moy("Gestion", "Avant")` en moyenne avant, `r moy("Gestion", "Rentrée")` à la rentrée). Les notes d'engagement sont nettement plus élevées (`r moy("Engagement", "Avant")` avant, `r moy("Engagement", "Rentrée")` à la rentrée). Les attentes augmentent entre la période d'avant (`r moy("Attentes", "Avant")`) et la rentrée (`r moy("Attentes", "Rentrée")`). L'engagement est l'indicateur qui distingue le plus les deux groupes. Les lycéen·ne·s se déclarent plus engagé·e·s que les étudiant·e·s avant (`r moy("Engagement", "Avant", "Lycéen·ne")` contre `r moy("Engagement", "Avant", "Étudiant·e")`) et à la rentrée (`r moy("Engagement", "Rentrée", "Lycéen·ne")` contre `r moy("Engagement", "Rentrée", "Étudiant·e")`). Leur engagement baisse pendant les vacances (`r moy("Engagement", "Vacances", "Lycéen·ne")`).
-
-```{r}
-#| label: tbl-perception
-#| tbl-cap: "Notes moyennes (écart-type) par période et par statut ; p : test de Wilcoxon lycéens / étudiants"
-ms <- function(x) paste0(formatC(mean(x), format = "f", digits = 2, decimal.mark = ","),
-                         " (", formatC(sd(x), format = "f", digits = 2, decimal.mark = ","), ")")
-t_percep <- percep |>
-  group_by(dimension, periode) |>
-  summarise(
-    `Lycéen·ne`  = ms(note[statut == "Lycéen·ne"]),
-    `Étudiant·e` = ms(note[statut == "Étudiant·e"]),
-    Autre        = ms(note[statut == "Autre"]),
-    Total        = ms(note),
-    p = fmt_p(wilcox.test(note[statut == "Lycéen·ne"],
-                          note[statut == "Étudiant·e"], exact = FALSE)$p.value),
-    .groups = "drop") |>
-  mutate(across(c(dimension, periode), as.character))
-
-flextable(t_percep) |>
-  set_header_labels(dimension = "Dimension", periode = "Période",
-                    `Lycéen·ne` = paste0("Lycéen·ne\n(N = ", n_lyc, ")"),
-                    `Étudiant·e` = paste0("Étudiant·e\n(N = ", n_etu, ")"),
-                    Autre = paste0("Autre\n(N = ", n_autre, ")"),
-                    Total = paste0("Total\n(N = ", n_rep, ")")) |>
-  merge_v(j = "dimension") |> valign(j = "dimension", valign = "top") |>
-  bold(j = "dimension") |>
-  hline(i = c(3, 6), border = officer::fp_border(color = "grey60")) |>
-  align(j = 3:7, align = "center", part = "all") |>
-  autofit()
+```{=html}
+<style>
+  /* Encadrés Observation / Contexte / Interprétation, dans l'esprit des cartes de la frise */
+  .ana-observe, .ana-evenements, .ana-interpretation {
+    background: #FAFAF8; border: 1px solid #E6E6E3; border-radius: 10px;
+    padding: 10px 16px; margin: 14px 0; }
+  .ana-observe::before, .ana-evenements::before, .ana-interpretation::before {
+    display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; }
+  .ana-observe::before        { content: "OBSERVATION";    color: #3D5170; }
+  .ana-evenements::before     { content: "CONTEXTE";       color: #7A6438; }
+  .ana-interpretation::before { content: "INTERPRÉTATION"; color: #476650; }
+</style>
 ```
 
 ```{r}
-#| label: fig-perception
-#| fig-cap: "Évolution des notes moyennes selon la période et le statut (barres : intervalle de confiance à 95 %)"
+#| label: cin-setup
+#| include: false
+ana <- new.env()
+local(envir = ana, {
+  library(ggplot2)
+  library(patchwork)
+  library(flextable)
+
+  # Adresse de la version interactive (GitHub Pages)
+  lien_interactif <- "https://youri123456789.github.io/frise-mouvement-lyceen-2026/"
+
+  # ---- Données ---------------------------------------------------------------
+  # Répondants analysés : ceux du document principal ; les notes sont des facteurs ordonnés -> numériques
+  rep <- get("rep", envir = globalenv())
+
+  periodes  <- c(avant = "Avant", vacances = "Pendant", rentree = "Après")
+  questions <- c(attentes = "Réponses aux attentes", gestion = "Gestion des manifestations et des blocus",
+                 engagement = "Engagement personnel")
+
+  # Vérification : si une variable manque dans les nouvelles données, on s'arrête avec un message clair
+  attendues <- c("statut", as.vector(outer(names(questions), names(periodes), paste, sep = "_")))
+  manquantes <- setdiff(attendues, names(rep))
+  if (length(manquantes) > 0) stop("Variables absentes des données : ", paste(manquantes, collapse = ", "))
+  for (v in setdiff(attendues, "statut")) rep[[v]] <- as.numeric(as.character(rep[[v]]))
+
+  groupes <- list("Ensemble" = rep,
+                  "Lycéens" = rep[rep$statut == "Lycéen·ne", ],
+                  "Étudiants" = rep[rep$statut == "Étudiant·e", ],
+                  "Adultes et parents" = rep[rep$statut == "Autre", ])
+
+  # ---- Événements affichés en haut de la figure 1 (à compléter ici si besoin) ----
+  evenements <- data.frame(
+    periode = c(1, 1, 1, 2, 2, 2, 2, 3, 3, 3),
+    date    = c("1er oct.", "4-6 oct.", "17 oct.", "18 oct.", "23 oct.", "26 oct.", "31 oct.",
+                "2-3 nov.", "4 nov.", "5 nov."),
+    libelle = c("Cellule interministérielle de crise", "Lancement des « cinq chantiers »",
+                "Journée « vie chère », violences", "Allocution présidentielle",
+                "Lycéens reçus à l'Élysée", "Annonces : Parcoursup, classes, bâtiments",
+                "70 000 policiers et gendarmes", "Blocus sous surveillance policière",
+                "« Bloquer un lycée est illégal »", "Grève interprofessionnelle"))
+
+  # ---- Charte graphique (reprise de la frise) --------------------------------
+  col_per  <- c("#3D5170", "#7A6438", "#476650")      # texte des trois périodes
+  fond_per <- c("#EDF0F4", "#F3EFE7", "#ECF1EC")      # fonds des trois périodes
+  encre    <- "#1F1E1C"; gris_txt <- "#6B6A65"; gris_ligne <- "#E6E6E3"
+  col_ind  <- c("#B5473A", "#6B4E71", "#2F4858")      # attentes / gestion / engagement
+  col_grp  <- c("Lycéens" = "#2F4858", "Étudiants" = "#6B4E71")
+  col_sens <- c("#C0613B", "#E3E0D9", "#3E6E8E")      # plus basse / identique / plus haute
+  col_tab  <- "#3D5170"                               # en-têtes des tableaux
+
+  # Fond arrondi d'une période (utilisé dans toutes les figures)
+  fond_arrondi <- function(i, ymin, ymax, alpha = 1)
+    annotation_custom(grid::roundrectGrob(r = grid::unit(8, "pt"),
+                                          gp = grid::gpar(fill = grDevices::adjustcolor(fond_per[i], alpha), col = NA)),
+                      xmin = i - 0.48, xmax = i + 0.48, ymin = ymin, ymax = ymax)
+
+  theme_rapport <- theme_minimal(base_size = 11) +
+    theme(text = element_text(colour = encre), axis.text = element_text(colour = gris_txt),
+          panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = gris_ligne),
+          strip.text = element_text(face = "bold", size = 11, colour = encre),
+          legend.position = "bottom", legend.title = element_blank(), plot.title.position = "plot")
+
+  # ---- Fonctions de calcul ---------------------------------------------------
+  note <- function(x, q, p) x[[paste0(q, "_", p)]]
+  pct  <- function(x, k) 100 * mean(x %in% k)
+  # part (%) de personnes dont la réponse monte / baisse entre deux périodes
+  monte  <- function(x, q, p1, p2) 100 * mean(note(x, q, p2) > note(x, q, p1))
+  baisse <- function(x, q, p1, p2) 100 * mean(note(x, q, p2) < note(x, q, p1))
+  # mise en forme des pourcentages dans le texte : « 94 % » (espace insécable)
+  f <- function(x) paste0(round(x), " %")
+
+  # ---- Chiffres cités dans le texte (recalculés à chaque rendu) --------------
+  L <- groupes$Lycéens; E <- groupes$Étudiants
+  st <- list(
+    n          = nrow(rep), n_lyc = nrow(L), n_etu = nrow(E),
+    part_jeunes = 100 * (nrow(L) + nrow(E)) / nrow(rep),
+    fav_max    = max(sapply(c("attentes", "gestion"), function(q)
+                   sapply(names(periodes), function(p) pct(note(rep, q, p), 4:5)))),
+    att_bas    = sapply(names(periodes), function(p) pct(note(rep, "attentes", p), 1:2)),
+    att_1      = pct(note(rep, "attentes", "avant"), 1),
+    att_haut_v = pct(note(rep, "attentes", "vacances"), 4:5),
+    att_monte  = monte(rep, "attentes", "avant", "vacances"),
+    att_baisse = baisse(rep, "attentes", "avant", "vacances"),
+    ges_bas    = sapply(names(periodes), function(p) pct(note(rep, "gestion", p), 1:2)),
+    ges_1      = range(sapply(names(periodes), function(p) pct(note(rep, "gestion", p), 1))),
+    ges_lyc    = sapply(names(periodes), function(p) pct(note(L, "gestion", p), 1:2)),
+    ges_etu    = sapply(names(periodes), function(p) pct(note(E, "gestion", p), 1:2)),
+    eng_lyc    = sapply(names(periodes), function(p) pct(note(L, "engagement", p), 4:5)),
+    eng_etu    = sapply(names(periodes), function(p) pct(note(E, "engagement", p), 4:5)))
+
+  # ---- Légendes des figures ----
+  cap1 <- paste0("Évolution des trois indicateurs (ensemble des répondants, n = ", nrow(rep), "), avec les principaux événements de chaque période.")
+  cap2 <- paste0("Changements de réponse d'une période à la suivante, pour les mêmes personnes (ensemble des répondants, n = ", nrow(rep), "). Chaque barre se lit de gauche à droite : part des répondants dont la réponse est plus basse qu'à la période précédente (orange), identique (gris) ou plus haute (bleu). Une réponse plus haute signifie être plus d'accord, juger la gestion plus satisfaisante ou se sentir plus engagé·e, selon la question.")
+  cap3 <- paste0("Comparaison des lycéens (n = ", nrow(L), ") et des étudiants (n = ", nrow(E), ") : part de réponses 1-2 pour les attentes et la gestion, part de réponses 4-5 pour l'engagement.")
+})
+```
+
+**Comment lire les résultats.** Nous regroupons les réponses en trois classes : 1-2 (en désaccord, gestion peu satisfaisante, peu engagé·e), 3 (neutre) et 4-5 (d'accord, gestion satisfaisante, engagé·e). Chaque personne ayant répondu pour les trois périodes, nous pouvons aussi suivre son parcours d'une période à l'autre. Le groupe des adultes et parents (`r nrow(ana$groupes[["Adultes et parents"]])` personnes) est trop petit pour être commenté ; ses effectifs figurent en annexe.
+
+## Vue d'ensemble
+
+```{r}
+#| label: fig-cin-1
+#| fig-width: 9
+#| fig-height: 7.4
+#| fig-cap: !expr ana$cap1
+#| fig-alt: "En haut, trois cadres arrondis listent les principaux événements de chaque période. En dessous, trois courbes suivent, sur les trois périodes, la part de répondants en désaccord avec les réponses du gouvernement, la part jugeant la gestion des manifestations peu satisfaisante, et la part se disant engagée."
+local(envir = ana, {
+  # --- Bandeau des événements : un cadre arrondi par période, texte centré ---
+  pas <- 0.205
+  ev <- evenements
+  ev$k <- ave(ev$periode, ev$periode, FUN = seq_along)
+  ev$y <- 0.79 - pas * (ev$k - 1)
+  bandeau <- ggplot() +
+    lapply(1:3, function(i) fond_arrondi(i, 0, 1)) +
+    annotate("text", x = 1:3, y = 0.935, label = c("AVANT LES VACANCES", "PENDANT LES VACANCES", "APRÈS LA RENTRÉE"),
+             colour = col_per, fontface = "bold", size = 3.5) +
+    geom_text(data = ev, aes(periode, y, label = date), colour = col_per[ev$periode],
+              fontface = "bold", size = 3.05, vjust = 1) +
+    geom_text(data = ev, aes(periode, y - 0.075, label = libelle), colour = encre, size = 3.05, vjust = 1) +
+    scale_x_continuous(limits = c(0.5, 3.5), expand = c(0, 0)) + scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+    theme_void()
+
+  # --- Courbes des trois indicateurs (ensemble) ---
+  series <- c("Réponses aux attentes : % en désaccord (1-2)",
+              "Gestion des manifestations et des blocus : % peu satisfaisante (1-2)",
+              "Engagement : % engagé·es (4-5)")
+  ind <- do.call(rbind, lapply(seq_along(periodes), function(i) {
+    p <- names(periodes)[i]
+    data.frame(x = i, serie = series,
+               valeur = c(pct(note(rep, "attentes", p), 1:2), pct(note(rep, "gestion", p), 1:2),
+                          pct(note(rep, "engagement", p), 4:5)))
+  }))
+  ind$serie <- factor(ind$serie, levels = series)
+  # étiquette au-dessus du point le plus haut des deux séries « gouvernement », en dessous de l'autre
+  ind$dy <- ave(ind$valeur, ind$x, FUN = function(v) c(ifelse(v[1:2] == max(v[1:2]), 3.2, -3.4), 3.2))
+  courbes <- ggplot(ind, aes(x, valeur, colour = serie, linetype = serie)) +
+    lapply(1:3, function(i) fond_arrondi(i, 30, 100, alpha = 0.75)) +
+    geom_line(linewidth = 1.1) + geom_point(size = 3) +
+    geom_text(aes(y = valeur + dy, label = paste0(round(valeur), " %")), size = 3.5,
+              fontface = "bold", show.legend = FALSE) +
+    scale_colour_manual(values = col_ind) +
+    scale_linetype_manual(values = c("solid", "dashed", "solid")) +
+    scale_x_continuous(breaks = 1:3, labels = c("Avant les vacances\n(jusqu'au 17 oct.)",
+                                                "Pendant les vacances\n(18 oct. – 1er nov.)",
+                                                "Après la rentrée\n(dès le 2 nov.)"),
+                       limits = c(0.5, 3.5), expand = c(0, 0)) +
+    scale_y_continuous(limits = c(30, 100), breaks = seq(30, 100, 10), labels = function(b) paste0(b, " %"),
+                       expand = c(0, 0)) +
+    labs(x = NULL, y = paste0("Part des répondants (n = ", nrow(rep), ")")) +
+    guides(colour = guide_legend(ncol = 1), linetype = guide_legend(ncol = 1)) +
+    theme_rapport + theme(legend.justification = "left", panel.grid.major.x = element_blank())
+
+  bandeau / courbes + plot_layout(heights = c(1.15, 2.4))
+})
+```
+
+Le jugement porté sur le gouvernement reste très défavorable sur toute la période : les réponses 4-5 ne dépassent jamais `r ana$f(ana$st$fav_max)`. L'engagement, lui, chute pendant les vacances puis remonte à la rentrée. Être moins mobilisé ne rend donc pas plus indulgent.
+
+```{r}
+#| label: fig-cin-2
+#| fig-width: 9
+#| fig-height: 5
+#| fig-cap: !expr ana$cap2
+#| fig-alt: "Trois groupes de deux barres horizontales empilées, un par question. Chaque barre indique, pour le passage d'une période à la suivante, la part des répondants dont la réponse est plus basse (orange, à gauche), identique (gris, au milieu) ou plus haute (bleu, à droite)."
+local(envir = ana, {
+  # Pour chaque personne : sa réponse baisse, reste la même ou monte entre deux périodes ?
+  passages <- list(c("avant", "vacances"), c("vacances", "rentree"))
+  noms_pass <- c("Avant → pendant les vacances", "Pendant les vacances → après la rentrée")
+  sens <- c("Plus basse", "Identique", "Plus haute")
+  titres2 <- c(attentes   = "Réponses aux attentes (plus haute = plus d'accord)",
+               gestion    = "Gestion des manifestations et des blocus (plus haute = plus satisfaisante)",
+               engagement = "Engagement personnel (plus haute = plus engagé·e)")
+  chg <- do.call(rbind, lapply(names(questions), function(q) do.call(rbind, lapply(1:2, function(j) {
+    a <- note(rep, q, passages[[j]][1]); b <- note(rep, q, passages[[j]][2])
+    data.frame(question = titres2[[q]], passage = noms_pass[j], sens = sens,
+               part = 100 * c(mean(b < a), mean(b == a), mean(b > a)))
+  }))))
+  chg$question <- factor(chg$question, levels = titres2)
+  chg$passage  <- factor(chg$passage, levels = rev(noms_pass))   # premier passage en haut
+  chg$sens     <- factor(chg$sens, levels = rev(sens))           # « plus basse » à gauche
+  ggplot(chg, aes(x = part, y = passage, fill = sens)) +
+    geom_col(width = 0.7, colour = "white", linewidth = 0.6) +
+    geom_text(aes(label = ifelse(part >= 5, paste0(round(part), " %"), ""),
+                  colour = sens == "Identique", group = sens),
+              position = position_stack(vjust = 0.5), size = 3.6, fontface = "bold", show.legend = FALSE) +
+    facet_wrap(~ question, ncol = 1) +
+    # orange / bleu : distinguables par les personnes daltoniennes
+    scale_fill_manual(values = setNames(col_sens, sens), breaks = sens) +
+    scale_colour_manual(values = c(`TRUE` = encre, `FALSE` = "white"), guide = "none") +
+    scale_x_continuous(expand = c(0, 0), labels = NULL, breaks = NULL) +
+    labs(x = NULL, y = NULL) +
+    guides(fill = guide_legend(ncol = 3, title = "Réponse par rapport à la période précédente :",
+                               title.position = "top")) +
+    theme_rapport + theme(panel.grid = element_blank(),
+                          strip.text = element_text(hjust = 0, size = 11.5),
+                          axis.text.y = element_text(size = 10.5, colour = encre),
+                          legend.text = element_text(size = 10.5),
+                          legend.title = element_text(size = 10.5, colour = gris_txt),
+                          legend.justification = "left")
+})
+```
+
+La @fig-cin-2 suit les mêmes personnes d'une période à l'autre. Pour les deux questions sur le gouvernement, la plupart des répondants gardent la même réponse ; le seul mouvement net concerne les attentes pendant les vacances, où les réponses montent plus souvent qu'elles ne baissent. L'engagement, lui, bouge beaucoup : il baisse pour une grande partie des répondants pendant les vacances, puis remonte à la rentrée.
+
+## Les réponses du gouvernement face aux attentes
+
+::: ana-observe
+Avant les vacances, `r ana$f(ana$st$att_bas[["avant"]])` des répondants sont en désaccord, dont `r ana$f(ana$st$att_1)` « pas du tout d'accord ». Pendant les vacances, cette part descend à `r ana$f(ana$st$att_bas[["vacances"]])` : `r ana$f(ana$st$att_monte)` des répondants remontent leur note et `r ana$f(ana$st$att_baisse)` la baissent. Les réponses passent surtout de 1 à 2 ou 3 : l'accord (4-5) reste à `r ana$f(ana$st$att_haut_v)`. Après la rentrée, plus rien ne bouge (`r ana$f(ana$st$att_bas[["rentree"]])`).
+:::
+
+::: ana-evenements
+Avant les vacances, le gouvernement répond surtout sur le terrain de la sécurité (cellule de crise, accusations contre LFI) et lance « cinq chantiers » sans mesure immédiate. Pendant les vacances, il reçoit les lycéens le 23 octobre, puis fait ses annonces le 26 : remplacement de Parcoursup en 2028, classes de seconde limitées à 28 élèves, rénovation des bâtiments. Après la rentrée, pas de nouvelle annonce.
+:::
+
+::: ana-interpretation
+Nous pensons que le dialogue et les annonces des vacances expliquent ce léger adoucissement : c'est la seule période où le gouvernement répond sur le fond. Mais les mesures restent loin des revendications des organisations (10 mesures chiffrées à 10 milliards d'euros) et leurs effets sont lointains, d'où l'absence de réponses « d'accord ». Lycéens et étudiants réagissent de la même façon, sans doute parce que les annonces concernaient aussi le supérieur.
+:::
+
+## La gestion des manifestations et des blocus
+
+::: ana-observe
+`r ana$f(ana$st$ges_bas[["avant"]])`, puis `r ana$f(ana$st$ges_bas[["vacances"]])`, puis `r ana$f(ana$st$ges_bas[["rentree"]])` des répondants jugent la gestion peu satisfaisante, et `r round(ana$st$ges_1[1])` à `r ana$f(ana$st$ges_1[2])` répondent « pas du tout satisfaisante » selon la période. Contrairement aux attentes, rien ne s'adoucit pendant les vacances. Les lycéens, un peu moins sévères au départ (`r ana$f(ana$st$ges_lyc[["avant"]])` contre `r ana$f(ana$st$ges_etu[["avant"]])` chez les étudiants), le deviennent davantage après la rentrée (`r ana$f(ana$st$ges_lyc[["rentree"]])`).
+:::
+
+::: ana-evenements
+Pendant les vacances, le discours sur l'ordre public reste centré sur la fermeté : allocution du 18 octobre sur les violences du 17, projet de suspension de réseaux sociaux, 70 000 policiers et gendarmes mobilisés le 31 octobre. À la rentrée, les blocus reprennent sous surveillance policière et le ministre rappelle que bloquer un lycée est illégal.
+:::
+
+::: ana-interpretation
+Les annonces du 26 octobre ne portaient pas sur le maintien de l'ordre : les répondants séparent visiblement les réponses de fond et la gestion des manifestations. Le durcissement des lycéens à la rentrée s'explique selon nous par leur exposition directe, puisque les contrôles et les interventions ont lieu devant leurs établissements.
+:::
+
+## L'engagement personnel
+
+::: ana-observe
+Chez les lycéens, `r ana$f(ana$st$eng_lyc[["avant"]])` se disent engagés avant les vacances, `r ana$f(ana$st$eng_lyc[["vacances"]])` pendant et `r ana$f(ana$st$eng_lyc[["rentree"]])` après la rentrée. Chez les étudiants, l'engagement part de plus bas (`r ana$f(ana$st$eng_etu[["avant"]])`) et varie peu (`r ana$f(ana$st$eng_etu[["vacances"]])`, puis `r ana$f(ana$st$eng_etu[["rentree"]])`).
+:::
+
+::: ana-evenements
+Le mouvement passe surtout par les blocus de lycées, impossibles sans cours. Les lycées ont deux semaines de vacances ; pour les étudiants, la pause d'automne est souvent plus courte, voire absente selon les établissements.
+:::
+
+::: ana-interpretation
+Le « V » des lycéens suit d'abord le calendrier scolaire. Les étudiants, moins concernés par les blocus de lycées et par Parcoursup, et moins touchés par les vacances, varient peu. À la rentrée, l'engagement remonte sans que le jugement sur le gouvernement change : c'est le retour en cours qui remobilise, pas une nouvelle déception.
+:::
+
+## Lycéens et étudiants
+
+```{r}
+#| label: fig-cin-3
+#| fig-width: 9
 #| fig-height: 3.8
-percep |>
-  group_by(dimension, periode, statut) |>
-  summarise(m = mean(note), se = sd(note) / sqrt(n()), .groups = "drop") |>
-  ggplot(aes(periode, m, colour = statut, group = statut)) +
-  geom_line(position = position_dodge(width = 0.3)) +
-  geom_pointrange(aes(ymin = m - 1.96 * se, ymax = m + 1.96 * se),
-                  position = position_dodge(width = 0.3), size = 0.3) +
-  facet_wrap(~ dimension) +
-  scale_colour_manual(values = couleurs_statut, breaks = names(couleurs_statut)) +
-  scale_y_continuous(limits = c(1, 5), breaks = 1:5) +
-  labs(x = NULL, y = "Note moyenne", colour = "Statut") +
-  theme(legend.position = "top")
+#| fig-cap: !expr ana$cap3
+#| fig-alt: "Trois petits graphiques côte à côte, un par question, avec une courbe pour les lycéens et une pour les étudiants sur les trois périodes."
+local(envir = ana, {
+  titres3 <- c(attentes = "Réponses aux attentes\n% en désaccord (1-2)",
+               gestion = "Gestion manifestations et blocus\n% peu satisfaisante (1-2)",
+               engagement = "Engagement personnel\n% engagé·es (4-5)")
+  cmp <- do.call(rbind, lapply(names(questions), function(q) do.call(rbind, lapply(names(col_grp), function(g) {
+    k <- if (q == "engagement") 4:5 else 1:2
+    data.frame(question = titres3[[q]], groupe = g, x = 1:3,
+               valeur = sapply(names(periodes), function(p) pct(note(groupes[[g]], q, p), k)))
+  }))))
+  cmp$question <- factor(cmp$question, levels = titres3)
+  cmp$groupe <- factor(cmp$groupe, levels = names(col_grp))
+  # valeur au-dessus du point du groupe le plus haut, en dessous de l'autre
+  cmp$dy <- ave(cmp$valeur, cmp$question, cmp$x, FUN = function(v) ifelse(v == max(v), 5, -6))
+  fin <- cmp[cmp$x == 3, ]                                   # nom du groupe au bout de chaque courbe
+  # si les deux courbes finissent trop près, on écarte les deux noms
+  fin$y <- ave(fin$valeur, fin$question, FUN = function(v)
+    if (abs(diff(v)) < 8) mean(v) + ifelse(v == max(v), 4, -4) else v)
+  ggplot(cmp, aes(x, valeur, colour = groupe)) +
+    lapply(1:3, function(i) fond_arrondi(i, 0, 100, alpha = 0.75)) +
+    geom_line(linewidth = 1.1) + geom_point(size = 2.4) +
+    geom_text(aes(y = valeur + dy, label = round(valeur)), size = 3, show.legend = FALSE) +
+    geom_text(data = fin, aes(x = 3.12, y = y, label = groupe), hjust = 0, size = 3.1, fontface = "bold",
+              show.legend = FALSE) +
+    facet_wrap(~ question) +
+    scale_colour_manual(values = col_grp, guide = "none") +
+    scale_x_continuous(breaks = 1:3, labels = periodes, limits = c(0.5, 3.9), expand = c(0, 0)) +
+    scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25), labels = function(b) paste0(b, " %"),
+                       expand = c(0, 0)) +
+    labs(x = NULL, y = NULL) +
+    theme_rapport + theme(panel.spacing = unit(1.2, "lines"), panel.grid.major.x = element_blank())
+})
 ```
 
-```{r, child = "pages/periode_morceaux/Analyse_mouvement_lyceen_2026.Rmd"}
+Lycéens et étudiants jugent le gouvernement de façon très proche ; ils se distinguent surtout par leur engagement. Les écarts tiennent donc plus à leur situation (place dans le mouvement, vacances, exposition aux blocus) qu'à des opinions différentes.
+
+## Précautions de lecture
+
+- **Échantillon** : questionnaire diffusé par nos réseaux, `r ana$f(ana$st$part_jeunes)` de lycéens et d'étudiants. Les résultats ne valent pas pour l'ensemble de la population.
+- **Réponses après coup** : les trois périodes sont évaluées dans le même questionnaire ; il s'agit d'évolutions ressenties.
+- **Rôle de la frise** : montrée avant les questions et citée dans deux d'entre elles, elle oriente forcément les réponses. Les liens que nous faisons avec les événements sont des coïncidences dans le temps, pas des preuves.
+- **Lecture des écarts** : sans option « Je ne sais pas » ni test statistique, les écarts de quelques points sont à lire avec prudence.
+
+## Explorer les résultats {#analyse-explorer}
+
+La frise ci-dessous est celle qui a été montrée aux répondants ; sous chaque période figurent leurs réponses aux trois questions. Les menus permettent de n'afficher qu'une période, de choisir le groupe (lycéens et étudiants côte à côte, ensemble, un seul groupe) ou une seule question, et la case « Évolution individuelle » indique, pour les mêmes personnes, la part dont la réponse baisse, reste stable ou augmente d'une période à l'autre. Version en pleine page : [`r ana$lien_interactif`](%60r%20ana$lien_interactif%60).
+
+```{r}
+#| label: cin-interactif
+#| echo: false
+local(envir = ana, {
+  # Frise interactive : affichée seulement si Cinetique.Rmd est présent à côté de ce document ;
+  # sinon, simple lien vers la version en ligne.
+  lien <- htmltools::p("Frise interactive non incluse dans cette version : voir ",
+                       htmltools::a(href = lien_interactif, lien_interactif), ".")
+  # La frise a besoin de Cinetique.Rmd et de frise_macron_gouvernement.html à côté de ce document
+  if (!all(file.exists(c("pages/periode_morceaux/Cinetique.Rmd", "pages/periode_morceaux/frise_macron_gouvernement.html"))))
+    return(lien)
+  l <- readLines("pages/periode_morceaux/Cinetique.Rmd", encoding = "UTF-8")
+  env <- new.env()
+  # Cinetique.Rmd charge normalement etude_perception.RData : on lui fournit à la place les tableaux
+  # de ce document, remis dans l'ancien format (texte pour les variables, nombres pour les notes 1-5).
+  ancien <- function(d) {
+    if (is.null(d)) return(d)
+    for (n in names(d)) {
+      x <- d[[n]]
+      if (is.ordered(x) && all(levels(x) %in% as.character(1:5))) d[[n]] <- as.numeric(as.character(x))
+      else if (is.factor(x)) d[[n]] <- as.character(x)
+    }
+    d
+  }
+  env$injecter_donnees <- function() {
+    for (n in c("juge_produit", "juge_profil", "juge_fusionne", "base_complete",
+                "classement", "participants", "legitimite"))
+      assign(n, ancien(get(n, envir = globalenv())), envir = env)
+    invisible(NULL)
+  }
+  code <- l[(grep("^```\\{r", l)[1] + 1):(grep("^# Affichage", l) - 1)]
+  code <- gsub("load\\([\"']etude_perception\\.RData[\"'][^)]*\\)", "injecter_donnees()", code)
+  erreur <- tryCatch({ eval(parse(text = code, encoding = "UTF-8"), envir = env); NULL },
+                     error = function(e) conditionMessage(e))
+  if (!is.null(erreur))
+    return(htmltools::tagList(lien, htmltools::p(htmltools::em("Frise non chargée : ", erreur))))
+  frise <- tryCatch(env$frise, error = function(e) NULL)
+  if (is.null(frise)) return(lien)
+  htmltools::div(
+    style = "width: min(1500px, 96vw); position: relative; left: 50%; transform: translateX(-50%); margin: 10px 0;",
+    htmltools::tags$iframe(srcdoc = frise, scrolling = "no", style = "width: 100%; height: 900px; border: none;"))
+})
+```
+
+## Annexes de cette partie
+
+### Annexe A – Pourcentages par groupe
+
+```{r}
+#| label: tbl-cin-A
+#| tbl-cap: "Part de réponses 1-2, 3 et 4-5 par question, période et groupe."
+local(envir = ana, {
+  tabA <- do.call(rbind, lapply(names(questions), function(q) do.call(rbind, lapply(names(periodes), function(p) {
+    ligne <- data.frame(Question = questions[[q]], Période = periodes[[p]])
+    for (g in c("Ensemble", "Lycéens", "Étudiants")) {
+      v <- note(groupes[[g]], q, p)
+      ligne[[paste(g, "1-2")]] <- f(pct(v, 1:2)); ligne[[paste(g, "3")]] <- f(pct(v, 3)); ligne[[paste(g, "4-5")]] <- f(pct(v, 4:5))
+    }
+    ligne
+  }))))
+  tabA$Question[duplicated(tabA$Question)] <- ""
+  ft <- flextable(tabA)
+  ft <- set_header_labels(ft, values = setNames(as.list(c("Question", "Période", rep(c("1-2", "3", "4-5"), 3))), names(tabA)))
+  ft <- add_header_row(ft, values = c("", "", paste0("Ensemble (", nrow(rep), ")"),
+                                      paste0("Lycéens (", nrow(groupes$Lycéens), ")"),
+                                      paste0("Étudiants (", nrow(groupes$Étudiants), ")")),
+                       colwidths = c(1, 1, 3, 3, 3))
+  ft <- bg(ft, bg = col_tab, part = "header"); ft <- color(ft, color = "white", part = "header")
+  ft <- bold(ft, part = "header"); ft <- align(ft, j = 3:11, align = "center", part = "all")
+  ft <- hline(ft, i = c(3, 6), border = officer::fp_border(color = "#C9C7C0"))
+  ft <- fontsize(ft, size = 10, part = "all")
+  autofit(ft)
+})
+```
+
+### Annexe B – Formulations des questions
+
+Formulations données pour la première période ; les mêmes questions sont posées pour « pendant les vacances de la Toussaint » et « après la rentrée ».
+
+- **Attentes** : « D'après les événements et les réponses du gouvernement présentés dans la frise ci-dessus, êtes-vous d'accord avec l'assertion suivante : « Avant les vacances de la Toussaint, les réponses du gouvernement répondaient aux attentes des lycéen·nes. » ? » — de 1 (Pas du tout d'accord) à 5 (Tout à fait d'accord).
+- **Gestion** : « Comment jugez-vous la gestion des manifestations et des blocus par le gouvernement durant la période « avant les vacances de la Toussaint » ? » (consigne : « Appuyez-vous sur les événements et les réponses du gouvernement présentés dans la frise ci-dessus. ») — de 1 (Pas du tout satisfaisante) à 5 (Pleinement satisfaisante).
+- **Engagement** : « À quel point vous êtes-vous senti·e engagé·e durant la période « avant les vacances de la Toussaint » ? » — de 1 (Pas du tout engagé·e) à 5 (Pleinement engagé·e).
+
+### Annexe C – Effectifs bruts
+
+```{r}
+#| label: tbl-cin-C
+#| tbl-cap: "Nombre de répondants par réponse (1 à 5)."
+local(envir = ana, {
+  tabC <- do.call(rbind, lapply(names(questions), function(q) do.call(rbind, lapply(c("Lycéens", "Étudiants", "Adultes et parents"), function(g) {
+    do.call(rbind, lapply(names(periodes), function(p) {
+      v <- table(factor(note(groupes[[g]], q, p), levels = 1:5))
+      data.frame(Question = questions[[q]], Groupe = g, Période = periodes[[p]],
+                 t(setNames(as.integer(v), 1:5)), n = sum(v), check.names = FALSE)
+    }))
+  }))))
+  tabC$Groupe[duplicated(paste(tabC$Question, tabC$Groupe))] <- ""
+  tabC$Question[duplicated(tabC$Question)] <- ""
+  ft <- flextable(tabC)
+  ft <- bg(ft, bg = col_tab, part = "header"); ft <- color(ft, color = "white", part = "header")
+  ft <- bold(ft, part = "header"); ft <- align(ft, j = 4:9, align = "center", part = "all")
+  ft <- hline(ft, i = which(tabC$Question[-1] != ""), border = officer::fp_border(color = "#C9C7C0"))
+  ft <- fontsize(ft, size = 10, part = "all")
+  autofit(ft)
+})
 ```

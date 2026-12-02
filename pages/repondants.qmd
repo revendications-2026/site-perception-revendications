@@ -1,6 +1,6 @@
 ---
-title: "Profil des répondants"
-description: "Qui a répondu : statut, âge, lieu de résidence, milieu social."
+title: "Les répondants : lecture des covariables"
+description: "Qui a répondu : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation."
 ---
 
 ```{r}
@@ -8,9 +8,11 @@ description: "Qui a répondu : statut, âge, lieu de résidence, milieu social."
 source("scripts/commun.R")
 ```
 
-## Effectifs
+Cette première partie décrit qui a répondu, sans encore regarder les classements : statut, âge, lieu de résidence, milieu familial, établissement, bourse et conditions de passation. Elle sert à savoir ce que l'échantillon représente avant d'interpréter le classement des revendications (la page [Classement](classement.qmd)) et ses variations selon les profils (la page [Selon le profil](croisements.qmd)).
 
-L'étude visait à classer dix revendications selon leur caractère d'urgence, à partir de comparaisons par paires. Au total, `r n_inscrits` personnes ont commencé le questionnaire et `r n_rep` l'ont complété (30 comparaisons et questionnaire de profil). Seuls ces `r n_rep` questionnaires complets sont analysés par la suite.
+L'échantillon est un échantillon de convenance, recruté sur les réseaux sociaux auprès de personnes engagées dans le mouvement : il ne représente ni l'ensemble des lycéens et étudiants, ni l'ensemble des participants au mouvement. Les comparaisons entre groupes ci-dessous décrivent les répondants, pas la population.
+
+## Statut et âge
 
 Ces répondants sont surtout des jeunes en formation (@fig-statut) : `r n_lyc` lycéen·ne·s (`r pct(n_lyc)`) et `r n_etu` étudiant·e·s (`r pct(n_etu)`). Les `r n_autre` autres répondants (`r pct(n_autre)`) sont des adultes. Parmi eux, `r n_en` déclarent un lien professionnel avec l'Éducation nationale et `r n_par` sont parents d'un lycéen ou d'un étudiant.
 
@@ -48,6 +50,7 @@ rep |>
 ```
 
 ## Localisation des répondants
+
 
 Le code postal de résidence indique que les répondants viennent de `r n_dep` départements, mais qu'ils sont très concentrés à Paris : `r n_paris` répondants y habitent (`r pct(n_paris)`), et `r n_idf` (`r pct(n_idf)`) dans le reste de l'Île-de-France. Les `r n_prov` répondants restants (`r pct(n_prov)`) viennent surtout des départements suivants : `r texte_prov` (@fig-carte-france). Le lieu de résidence dépend fortement du statut : `r n_lyc_paris` des `r n_lyc` lycéen·ne·s (`r pct(n_lyc_paris, n_lyc)`) habitent à Paris, contre seulement `r n_etu_paris` des `r n_etu` étudiant·e·s (`r pct(n_etu_paris, n_etu)`), qui viennent surtout de province.
 
@@ -128,17 +131,9 @@ carte_statut(fond_paris, comptes_arr(), "arr", total = TRUE) |
 ## Profil socio-économique des lycéens et étudiants
 
 
-Le @tbl-socio décrit le profil des `r nrow(jeunes)` lycéen·ne·s et étudiant·e·s. Presque tous sont scolarisés dans le public (`r prop_g(public, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(public, "Étudiant·e")` des étudiant·e·s). La part de boursiers est de `r prop_g(bours, "Étudiant·e")` chez les étudiant·e·s et de `r prop_g(bours, "Lycéen·ne")` chez les lycéen·ne·s. Les répondants ont souvent un parent qui travaille à l'Éducation nationale (`r prop_g(par_en, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(par_en, "Étudiant·e")` des étudiant·e·s).
+Parmi les `r nrow(jeunes)` lycéen·ne·s et étudiant·e·s, presque tous sont scolarisés dans le public (`r prop_g(public, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(public, "Étudiant·e")` des étudiant·e·s). La part de boursiers est de `r prop_g(bours, "Étudiant·e")` chez les étudiant·e·s et de `r prop_g(bours, "Lycéen·ne")` chez les lycéen·ne·s. Les répondants ont souvent un parent qui travaille à l'Éducation nationale (`r prop_g(par_en, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(par_en, "Étudiant·e")` des étudiant·e·s).
 
-```{r}
-#| label: tbl-socio
-#| tbl-cap: "Profil scolaire et familial des lycéens et étudiants (effectifs et pourcentages par colonne ; p : test du khi-deux lycéens / étudiants, hors non-réponses)"
-tab_freq(jeunes, c(secteur = "Secteur de l'établissement",
-                   boursier = "Boursier·e",
-                   parents_education_nationale = "Parent(s) à l'Éducation nationale"))
-```
-
-Les répondants viennent surtout de milieux favorisés : au moins un parent est cadre ou exerce une profession intellectuelle supérieure pour `r prop_g(cadre, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(cadre, "Étudiant·e")` des étudiant·e·s. Le @tbl-csp détaille la catégorie socioprofessionnelle des deux parents, et la @fig-csp la représente pour le premier parent.
+Les répondants viennent surtout de milieux favorisés : au moins un parent est cadre ou exerce une profession intellectuelle supérieure pour `r prop_g(cadre, "Lycéen·ne")` des lycéen·ne·s et `r prop_g(cadre, "Étudiant·e")` des étudiant·e·s. La @fig-csp détaille la catégorie socioprofessionnelle des deux parents.
 
 ```{r}
 #| label: tbl-csp
@@ -150,221 +145,33 @@ jeunes |>
 
 ```{r}
 #| label: fig-csp
-#| fig-cap: "Catégorie socioprofessionnelle du premier parent selon le statut du répondant (% des répondants de chaque statut)"
-#| fig-height: 4
+#| fig-cap: "Catégorie socioprofessionnelle des deux parents selon le statut du répondant (% des répondants de chaque statut)"
+#| fig-height: 4.6
+#| fig-width: 9
+ordre_csp <- jeunes |>
+  select(csp_parent1, csp_parent2) |>
+  tidyr::pivot_longer(everything(), values_to = "csp") |>
+  filter(!is.na(csp)) |>
+  count(csp = court(csp), sort = TRUE) |>
+  pull(csp)
 jeunes |>
-  filter(!is.na(csp_parent1)) |>
-  mutate(csp = court(csp_parent1)) |>
-  count(statut, csp) |>
-  group_by(statut) |> mutate(p = n / sum(n)) |> ungroup() |>
-  mutate(csp = fct_reorder(csp, n, sum),
-         statut = factor(statut, levels = rev(lyc_etu))) |>
+  select(statut, `Parent 1` = csp_parent1, `Parent 2` = csp_parent2) |>
+  tidyr::pivot_longer(-statut, names_to = "parent", values_to = "csp") |>
+  filter(!is.na(csp)) |>
+  mutate(csp = factor(court(csp), levels = rev(ordre_csp))) |>
+  count(parent, statut, csp) |>
+  group_by(parent, statut) |> mutate(p = n / sum(n)) |> ungroup() |>
+  mutate(statut = factor(statut, levels = rev(lyc_etu))) |>
   ggplot(aes(p, csp, fill = statut)) +
   geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  facet_wrap(~ parent) +
   scale_fill_manual(values = couleurs_statut, breaks = lyc_etu) +
   scale_x_continuous(labels = label_percent()) +
   labs(x = NULL, y = NULL, fill = "Statut") +
   theme(legend.position = "top")
 ```
 
-## Environnement économique des répondants {#sec-milieu}
-
-
-Le questionnaire ne mesure pas directement le revenu des familles. Nous avons donc construit un **indice de milieu économique** à partir des informations disponibles pour les lycéen·ne·s et étudiant·e·s :
-
-1.  la catégorie socioprofessionnelle de chaque parent, regroupée selon la nomenclature de la DEPP en quatre classes (très favorisée : cadres et professions intellectuelles supérieures ; favorisée : professions intermédiaires ; moyenne : agriculteurs, artisans, commerçants, employés, retraités ; défavorisée : ouvriers et personnes sans activité), notées de 4 à 1 ;
-2.  la somme des notes des deux parents (de 2 à 8). Quand un seul parent est renseigné, sa note est doublée ;
-3.  le statut de boursier, attribué sur critères de revenus, qui retire 2 points.
-
-Le @tbl-milieu-def résume les seuils retenus. L'indice a pu être calculé pour `r n_milieu_ok` des `r n_j` lycéen·ne·s et étudiant·e·s. Selon cet indice, `r p_mil("Aisé")` des répondants viennent d'un milieu aisé, `r p_mil("Intermédiaire")` d'un milieu intermédiaire et `r p_mil("Modeste")` d'un milieu modeste (@fig-milieu).
-
-```{r}
-#| label: tbl-milieu-def
-#| tbl-cap: "Construction de l'indice de milieu économique"
-data.frame(
-  Milieu = niv_milieu,
-  Score = c("7 ou 8", "5 ou 6", "4 ou moins"),
-  Exemples = c("Deux parents cadres, ou un parent cadre et un parent en profession intermédiaire, non boursier",
-               "Un parent cadre et un parent employé ; deux professions intermédiaires ; deux parents cadres mais boursier",
-               "Deux parents employés, ouvriers ou sans activité ; la plupart des boursiers")
-) |>
-  flextable() |>
-  set_header_labels(Score = "Score (PCS parents − 2 si boursier)") |>
-  width(j = 3, width = 4.2) |> width(j = 1:2, width = 1.3)
-```
-
-```{r}
-#| label: fig-milieu
-#| fig-cap: "Milieu économique des lycéens et étudiants selon le statut et le lieu de résidence (% des répondants de chaque groupe)"
-#| fig-height: 3.5
-d_mil <- bind_rows(
-  jeunes |> mutate(groupe = as.character(statut), axe = "Statut"),
-  jeunes |> mutate(groupe = as.character(zone), axe = "Lieu de résidence")) |>
-  filter(!is.na(milieu), !is.na(groupe)) |>
-  count(axe, groupe, milieu) |>
-  group_by(axe, groupe) |> mutate(p = n / sum(n)) |> ungroup() |>
-  mutate(axe = factor(axe, levels = c("Statut", "Lieu de résidence")),
-         groupe = factor(groupe, levels = rev(c(lyc_etu, levels(jeunes$zone)))))
-ggplot(d_mil, aes(p, groupe, fill = milieu)) +
-  geom_col(width = 0.7) +
-  geom_text(aes(label = ifelse(p > 0.06, percent(p, accuracy = 1), "")),
-            position = position_stack(vjust = 0.5), size = 3.2) +
-  facet_grid(axe ~ ., scales = "free_y", space = "free_y") +
-  scale_fill_manual(values = couleurs_milieu) +
-  scale_x_continuous(labels = label_percent()) +
-  labs(x = NULL, y = NULL, fill = "Milieu") +
-  theme(legend.position = "top")
-```
-
-La part de milieux aisés est de `r p_mil_zone("Aisé", "Paris")` parmi les répondants parisiens, de `r p_mil_zone("Aisé", "Reste de l'Île-de-France")` dans le reste de l'Île-de-France et de `r p_mil_zone("Aisé", "Hors Île-de-France")` hors de l'Île-de-France. Elle est de `r p_mil_stat("Aisé", "Lycéen·ne")` chez les lycéen·ne·s et de `r p_mil_stat("Aisé", "Étudiant·e")` chez les étudiant·e·s. Le @tbl-milieu croise l'indice avec les autres covariables.
-
-```{r}
-#| label: tbl-milieu
-#| tbl-cap: "Profil des lycéens et étudiants selon leur milieu économique (p : test du khi-deux entre les trois milieux)"
-tab_freq(jeunes, c(statut = "Statut", zone = "Lieu de résidence",
-                   secteur = "Secteur de l'établissement",
-                   parents_education_nationale = "Parent(s) à l'Éducation nationale"),
-         groupes = niv_milieu, par = "milieu")
-```
-
-## Analyse des correspondances multiples (ACM)
-
-```{r}
-#| label: calc-acm
-# Une seule variable pour la PCS du ménage (combinaison des deux parents)
-d_acm <- jeunes |>
-  transmute(Ménage = as.character(menage), Boursier = boursier2,
-            `Parent EN` = case_when(grepl("^Oui", parents_education_nationale) ~ "Oui",
-                                    parents_education_nationale == "Non" ~ "Non"),
-            `Résidence` = as.character(zone), Secteur = secteur2,
-            Statut = as.character(statut))
-for (v in names(d_acm))
-  d_acm[[v]] <- factor(paste(v, ifelse(is.na(d_acm[[v]]), "NR", d_acm[[v]]), sep = "_"))
-n_actives <- 3
-excl_nr <- function(d) which(unlist(lapply(d[1:n_actives], function(x) grepl("_NR$", levels(x)))))
-acm <- MCA(d_acm, quali.sup = (n_actives + 1):ncol(d_acm), excl = excl_nr(d_acm),
-           graph = FALSE)
-
-# Taux d'inertie corrigés de Benzécri (seules les valeurs propres > 1/Q comptent)
-vp <- acm$eig[, 1]
-benz <- ifelse(vp > 1 / n_actives, (n_actives / (n_actives - 1))^2 * (vp - 1 / n_actives)^2, 0)
-benz <- 100 * benz / sum(benz)
-
-# Stabilité des valeurs propres : 200 rééchantillonnages bootstrap
-set.seed(1)
-boot_vp <- replicate(200, {
-  b <- d_acm[sample(nrow(d_acm), replace = TRUE), ]
-  b[] <- lapply(b, droplevels)
-  MCA(b, quali.sup = (n_actives + 1):ncol(b), excl = excl_nr(b),
-      graph = FALSE, ncp = 3)$eig[1:3, 1]
-})
-ic_vp <- apply(boot_vp, 1, quantile, c(0.05, 0.95))
-
-inertie <- round(acm$eig[1:2, 2], 1)
-eta_sup <- acm$quali.sup$eta2[, 1:2]
-f2 <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ",")
-f1 <- function(x) formatC(x, format = "f", digits = 1, decimal.mark = ",")
-```
-
-Pour résumer le milieu social, nous avons réalisé une ACM avec trois variables actives non redondantes :
-
-- la **PCS du ménage**, qui combine les deux parents en cinq profils (deux parents cadres ; un parent cadre ; au moins une profession intermédiaire, sans cadre ; employés, indépendants ou retraités ; classes populaires : ouvriers ou sans activité) ;
-- le **statut de boursier** ;
-- la présence d'un **parent à l'Éducation nationale**.
-
-Le lieu de résidence, le secteur et le statut deviennent des variables supplémentaires : ils ne construisent pas les axes, mais on regarde s'ils s'y rattachent. Les non-réponses sont exclues (ACM spécifique).
-
-```{r}
-#| label: tbl-acm-vp
-#| tbl-cap: "Valeurs propres de l'ACM : inertie brute, inertie corrigée de Benzécri et intervalle bootstrap à 90 % (200 rééchantillonnages)"
-data.frame(
-  Dimension = paste("Dimension", 1:3),
-  vp = f2(vp[1:3]),
-  brut = f1(acm$eig[1:3, 2]),
-  benz = f1(benz[1:3]),
-  ic = paste0("[", f2(ic_vp[1, ]), " ; ", f2(ic_vp[2, ]), "]")
-) |>
-  flextable() |>
-  set_header_labels(vp = "Valeur propre", brut = "Inertie brute (%)",
-                    benz = "Inertie corrigée (%)", ic = "IC bootstrap 90 %") |>
-  align(j = -1, align = "center", part = "all") |>
-  autofit()
-```
-
-**Peut-on interpréter les dimensions ?** Seules les deux premières. En ACM, le pourcentage d'inertie brut sous-estime fortement l'information portée par les axes. Le taux corrigé de Benzécri, qui ne retient que les valeurs propres supérieures à 1/Q (ici `r f2(1 / n_actives)`), est plus juste. Il attribue `r f1(benz[1])` % de l'information à la première dimension et `r f1(benz[2])` % à la deuxième. La troisième vaut exactement 1/Q : c'est une dimension « technique », sans contenu, qui vient seulement du nombre de modalités. Les intervalles bootstrap des deux premières valeurs propres ne se chevauchent pas, ni avec celui de la troisième : ces deux axes sont stables.
-
-```{r}
-#| label: fig-acm
-#| fig-cap: "Premier plan factoriel de l'ACM (variables actives : PCS du ménage, boursier, parent à l'Éducation nationale ; triangles et italique : variables supplémentaires)"
-#| fig-height: 5.5
-#| fig-width: 8
-coord <- function(x, sup) data.frame(x$coord[, 1:2], mod = rownames(x$coord), sup = sup)
-prefixe <- c("Ménage" = "", "Boursier" = "Boursier ", "Parent EN" = "Parent EN ",
-             "Secteur" = "", "Résidence" = "", "Statut" = "")
-pts <- rbind(coord(acm$var, FALSE), coord(acm$quali.sup, TRUE)) |>
-  mutate(variable = sub("_.*$", "", mod),
-         niveau = sub("^[^_]*_", "", mod),
-         label = paste0(prefixe[variable], niveau)) |>
-  filter(niveau != "NR")
-ggplot(pts, aes(Dim.1, Dim.2, colour = variable)) +
-  geom_hline(yintercept = 0, colour = "grey80") +
-  geom_vline(xintercept = 0, colour = "grey80") +
-  geom_point(aes(shape = sup), size = 2.2) +
-  geom_text_repel(aes(label = label, fontface = ifelse(sup, "italic", "plain")),
-                  size = 3.2, max.overlaps = 30, show.legend = FALSE) +
-  scale_colour_manual(values = c("Ménage" = "#1b7837", "Boursier" = "#d95f02",
-                                 "Parent EN" = "#a6761d", "Secteur" = "#7570b3",
-                                 "Résidence" = "#e7298a", "Statut" = "#2c7fb8")) +
-  scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 17), guide = "none") +
-  labs(x = paste0("Dimension 1 (", f1(benz[1]), " % corrigé)"),
-       y = paste0("Dimension 2 (", f1(benz[2]), " % corrigé)"), colour = NULL) +
-  theme(legend.position = "bottom")
-```
-
-La **première dimension** est un **gradient de ressources économiques**. À gauche se trouvent les ménages où les deux parents sont cadres, non boursiers, souvent liés à l'Éducation nationale ; à droite, les classes populaires et les boursiers. Les ménages employés ou indépendants se placent du côté modeste, et les ménages avec un seul parent cadre près du centre.
-
-La **deuxième dimension** isole un profil particulier : les ménages de **professions intermédiaires liés à l'Éducation nationale**, assez souvent boursiers. Elle les oppose aux ménages employés ou indépendants sans lien avec l'Éducation nationale. Elle distingue donc deux façons d'être « au milieu » de l'échelle sociale : par le **capital culturel** (professeurs des écoles, fonction publique) ou par l'**activité salariée ou indépendante** du secteur privé.
-
-Les variables supplémentaires sont presque au centre du plan. Le lieu de résidence, le secteur et le statut expliquent au plus 1 % environ de la variance des deux axes (rapport de corrélation η² ≤ `r f2(max(eta_sup))`). **Dans cet échantillon, le milieu social n'est presque pas lié au lieu de résidence ni au statut** : lycéens parisiens et étudiants de province viennent de milieux comparables. On note seulement une légère proximité des étudiant·e·s avec le profil des professions intermédiaires.
-
-
-## Les cinq profils de ménage
-
-Nous avons tenté une classification ascendante hiérarchique sur les coordonnées de l'ACM. Les classes obtenues reproduisent exactement les cinq modalités de la PCS du ménage. Avec trois variables actives, l'ACM n'invente pas de nouveaux groupes. Elle montre comment la bourse et l'Éducation nationale se répartissent entre les ménages. Nous retenons donc les cinq profils de ménage comme typologie (@tbl-profils).
-
-
-
-```{r}
-#| label: tbl-profils
-#| tbl-cap: "Les cinq profils de ménage des lycéens et étudiants"
-prof |>
-  transmute(Profil = as.character(menage),
-            Effectif = paste0(n, " (", percent(n / n_prof, accuracy = 1), ")"),
-            `Boursiers` = percent(bours, accuracy = 1),
-            `Parent(s) EN` = percent(en, accuracy = 1),
-            `Étudiant·e·s` = percent(etu, accuracy = 1),
-            `Paris` = percent(paris, accuracy = 1),
-            `Hors IDF` = percent(prov, accuracy = 1),
-            `Privé` = percent(prive, accuracy = 1)) |>
-  flextable() |>
-  align(j = -1, align = "center", part = "all") |>
-  bold(j = 1) |>
-  autofit()
-```
-
-**1. Deux parents cadres** (`r N("Deux parents cadres")` répondants, `r percent(N("Deux parents cadres") / n_prof, accuracy = 1)`). C'est le profil le plus homogène et le plus favorisé, à l'extrémité de la première dimension. On n'y trouve presque aucun boursier (`r P("Deux parents cadres", "bours")`). Un tiers a un parent à l'Éducation nationale (`r P("Deux parents cadres", "en")`), et c'est le profil où les deux parents y travaillent le plus souvent (`r P("Deux parents cadres", "en2")`) : il s'agit en partie de familles d'enseignants du secondaire. Il est un peu plus parisien que la moyenne (`r P("Deux parents cadres", "paris")`). C'est le pôle de la **bourgeoisie intellectuelle et cadre**, à fort capital économique et culturel.
-
-**2. Un parent cadre** (`r N("Un parent cadre")` répondants, `r percent(N("Un parent cadre") / n_prof, accuracy = 1)`). C'est le profil le plus fréquent. Il associe un parent cadre à un parent d'une autre catégorie (employé, profession intermédiaire, artisan). Il se place près du centre du plan : c'est le **profil « moyen » de l'échantillon**. `r P("Un parent cadre", "bours")` sont boursiers et `r P("Un parent cadre", "en")` ont un parent à l'Éducation nationale. Les étudiant·e·s y sont un peu plus nombreux (`r P("Un parent cadre", "etu")`).
-
-**3. Professions intermédiaires** (`r N("Professions intermédiaires")` répondants). Aucun parent n'est cadre, mais au moins un exerce une profession intermédiaire. C'est le profil qui porte la deuxième dimension. Le lien avec l'Éducation nationale y est le plus fort (`r P("Professions intermédiaires", "en")`), ce qui correspond aux professeurs des écoles. Près d'un tiers sont boursiers (`r P("Professions intermédiaires", "bours")`). Ce sont les **classes moyennes du public**, plus riches en capital culturel qu'en revenus.
-
-**4. Employés et indépendants** (`r N("Employés et indépendants")` répondants). Les parents sont surtout employés, artisans, commerçants ou retraités. Ce profil est à l'opposé du précédent sur la deuxième dimension : peu de lien avec l'Éducation nationale (`r P("Employés et indépendants", "en")`), autant de boursiers (`r P("Employés et indépendants", "bours")`). Il est souvent provincial (`r P("Employés et indépendants", "prov")` hors Île-de-France) et le plus représenté dans le privé (`r P("Employés et indépendants", "prive")`). Ce sont les **classes moyennes et populaires du secteur privé**.
-
-**5. Classes populaires** (`r N("Classes populaires")` répondants). Les parents sont ouvriers ou sans activité professionnelle. Ce profil est à l'autre extrémité de la première dimension : la majorité sont boursiers (`r P("Classes populaires", "bours")`) et aucun n'a de parent à l'Éducation nationale. Fait notable, ils habitent surtout à Paris (`r P("Classes populaires", "paris")`) : ce sont en majorité des lycéens parisiens de milieu populaire. Ce profil est peu nombreux, et les résultats le concernant restent fragiles.
-
-
 ## Établissement public ou privé
-
 
 
 Seuls `r n_prive` lycéen·ne·s et étudiant·e·s sont scolarisés dans le privé (`r sum(prv$statut == "Lycéen·ne")` lycéen·ne·s et `r sum(prv$statut == "Étudiant·e")` étudiant·e·s), contre `r n_public` dans le public. Ces effectifs limitent fortement la portée des comparaisons, qui restent indicatives. Le @tbl-secteur montre que les répondants du privé viennent `r ifelse(mean(prv$milieu %in% "Aisé") > mean(pub$milieu %in% "Aisé"), "plus", "moins")` souvent d'un milieu aisé que ceux du public (`r p_mil("Aisé", prv)` contre `r p_mil("Aisé", pub)`), mais avec si peu de répondants cet écart n'est pas interprétable.
@@ -378,9 +185,7 @@ tab_freq(jeunes, c(statut = "Statut", zone = "Lieu de résidence",
          groupes = names(couleurs_secteur), par = "secteur2")
 ```
 
-
 ## Boursiers et non-boursiers
-
 
 
 `r nrow(bo)` lycéen·ne·s et étudiant·e·s se déclarent boursiers (`r sum(bo$statut == "Étudiant·e")` étudiant·e·s et `r sum(bo$statut == "Lycéen·ne")` lycéen·ne·s). Comme attendu, ils ont moins souvent un parent cadre que les non-boursiers (`r p_cadre(bo)` contre `r p_cadre(nb)`). Ils habitent aussi plus souvent hors de l'Île-de-France (`r p_prov(bo)` contre `r p_prov(nb)`), ce qui reflète en partie la plus forte proportion d'étudiant·e·s parmi eux (@tbl-boursier).
@@ -395,7 +200,6 @@ tab_freq(jeunes, c(statut = "Statut", zone = "Lieu de résidence",
   set_header_labels(Oui = paste0("Boursier·e\n(N = ", nrow(bo), ")"),
                     Non = paste0("Non boursier·e\n(N = ", nrow(nb), ")"))
 ```
-
 
 ## Les répondants adultes
 
@@ -413,3 +217,66 @@ rep |>
              a_enfants = "Enfant(s) lycéen·ne ou étudiant·e"),
            groupes = "Autre", test = FALSE)
 ```
+
+## Conditions de passation
+
+```{r}
+#| label: calc-passation
+med_iqr <- function(x, k = 1) {
+  q <- quantile(x, c(.25, .5, .75), na.rm = TRUE) / k
+  f <- function(v) formatC(v, format = "f", digits = 1, decimal.mark = ",")
+  paste0(f(q[2]), " [", f(q[1]), " – ", f(q[3]), "]")
+}
+moy_sd <- function(x) paste0(formatC(mean(x, na.rm = TRUE), format = "f", digits = 1, decimal.mark = ","),
+                             " (", formatC(sd(x, na.rm = TRUE), format = "f", digits = 1, decimal.mark = ","), ")")
+a_texte <- function(d) nzchar(trimws(coalesce(d$mesures_gouvernement, "")))
+indic <- function(d) {
+  N <- nrow(d)
+  c("Répondu sur téléphone"              = fmt_n_pct(sum(d$mobile), N),
+    "Durée totale (min), médiane [IQR]"  = med_iqr(d$duree_totale_s, 60),
+    "Temps par paire (s), médiane [IQR]" = med_iqr(d$rt_median_ms, 1000),
+    "Revendications jugées légitimes, moyenne (é.-t.)" = moy_sd(d$n_legitimes),
+    "Les 10 revendications jugées légitimes" = fmt_n_pct(sum(d$n_legitimes == 10), N),
+    "Temps de lecture des revendications (s), médiane [IQR]" =
+      med_iqr(d$temps_lecture_ms, 1000),
+    "Au moins une réponse très rapide" = fmt_n_pct(sum(d$n_rt_tres_court > 0), N),
+    "Au moins une réponse modifiée"      = fmt_n_pct(sum(d$n_reponses_modifiees > 0), N),
+    "Part de choix à droite (%), moyenne (é.-t.)" = moy_sd(100 * d$part_choix_droite),
+    "Réponse à la question ouverte"      = fmt_n_pct(sum(a_texte(d)), N))
+}
+grp <- names(couleurs_statut)
+t_pass <- data.frame(Indicateur = names(indic(rep)),
+                     sapply(grp, function(g) indic(filter(rep, statut == g))),
+                     Total = indic(rep), check.names = FALSE, row.names = NULL)
+
+n_mob   <- sum(rep$mobile)
+n_10    <- sum(rep$n_legitimes == 10)
+n_texte <- sum(a_texte(rep))
+```
+
+Le @tbl-passation résume les conditions de passation. La grande majorité des répondants ont répondu sur téléphone (`r n_mob`, soit `r pct(n_mob)`). La durée médiane du questionnaire est de `r med_iqr(rep$duree_totale_s, 60)` minutes (médiane \[écart interquartile\]). Avant les comparaisons, `r n_10` répondants (`r pct(n_10)`) ont jugé les dix revendications légitimes. Aucun répondant complet n'a été écarté pour en avoir jugé moins de six. Enfin, `r n_texte` répondants (`r pct(n_texte)`) ont répondu à la question ouverte sur les mesures attendues du gouvernement.
+
+```{r}
+#| label: tbl-passation
+#| tbl-cap: "Conditions de passation selon le statut"
+flextable(t_pass) |>
+  set_header_labels(values = c(
+    list(Indicateur = ""),
+    setNames(as.list(paste0(grp, "\n(N = ", c(n_lyc, n_etu, n_autre), ")")), grp),
+    list(Total = paste0("Total\n(N = ", n_rep, ")")))) |>
+  align(j = -1, align = "center", part = "all") |>
+  autofit()
+```
+
+## Synthèse des covariables {#sec-synthese-cov}
+
+```{r}
+#| label: calc-synthese-cov
+n_j <- nrow(jeunes)
+n_milieu <- table(jeunes$milieu)
+n_zone_j <- table(jeunes$zone)
+```
+
+Les `r n_rep` répondants analysés sont à `r pct(n_lyc + n_etu)` des jeunes en formation (`r pct(n_lyc)` de lycéen·ne·s, `r pct(n_etu)` d'étudiant·e·s) ; les adultes (`r pct(n_autre)`) sont trop peu nombreux pour une analyse séparée. Parmi les `r n_j` jeunes, `r pct(sum(jeunes$secteur2 %in% "Public"), n_j)` sont scolarisés dans le public, `r pct(sum(jeunes$boursier2 %in% "Oui"), n_j)` se déclarent boursiers et `r pct(sum(jeunes$zone %in% "Paris"), n_j)` résident à Paris, `r pct(sum(jeunes$zone %in% "Reste de l'Île-de-France"), n_j)` ailleurs en Île-de-France et `r pct(sum(jeunes$zone %in% "Hors Île-de-France"), n_j)` hors d'Île-de-France. Le milieu économique est un indice construit à partir de la catégorie socioprofessionnelle des deux parents (quatre classes de la nomenclature de la DEPP, de très favorisée à défavorisée) et du statut de boursier, qui retire deux points ; il distingue trois milieux. Il se répartit ainsi : aisé `r pct(n_milieu[["Aisé"]], sum(n_milieu))`, intermédiaire `r pct(n_milieu[["Intermédiaire"]], sum(n_milieu))`, modeste `r pct(n_milieu[["Modeste"]], sum(n_milieu))` (parmi les répondants dont le milieu a pu être calculé).
+
+Trois points de prudence pour la suite. Les groupes minoritaires (adultes, établissements privés, classes populaires) ont de petits effectifs et leurs estimations sont imprécises. Les variables de milieu sont déclaratives et reconstruites à partir de catégories larges. Enfin, la répartition géographique dépend des réseaux où le questionnaire a circulé : elle ne reflète pas la géographie du mouvement.

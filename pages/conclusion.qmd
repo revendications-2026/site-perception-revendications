@@ -1,0 +1,31 @@
+---
+title: "Conclusion"
+description: "Classement, profils et limites de l'étude."
+---
+
+```{r}
+#| include: false
+source("scripts/commun.R")
+source("scripts/bradley_terry.R")
+```
+
+```{r}
+#| label: calc-conclusion
+vars_sig <- names(res_bt)[vapply(res_bt, function(x) !is.na(x$p) && x$p < 0.05, logical(1))]
+vars_ns  <- setdiff(names(res_bt), vars_sig)
+lab_var  <- function(v) tolower(covariables[[v]]$lab)
+liste <- function(x) if (length(x) <= 1) x else paste0(paste(x[-length(x)], collapse = ", "), " et ", x[length(x)])
+phrase_prof <- paste0(
+  if (length(vars_sig)) paste0("diffère significativement selon ", liste(vapply(vars_sig, lab_var, "")))
+  else "ne diffère significativement selon aucune des covariables étudiées",
+  if (length(vars_sig) && length(vars_ns))
+    paste0(", et ne diffère pas significativement selon ", liste(vapply(vars_ns, lab_var, ""))) else "")
+```
+
+L'étude cherchait à ordonner dix revendications lycéennes et étudiantes selon leur urgence, à partir de comparaisons par paires réalisées par `r n_rep` répondants engagés dans le mouvement (`r pct(n_lyc)` de lycéen·ne·s, `r pct(n_etu)` d'étudiant·e·s).
+
+**Le classement.** `r cl(g1$code[1])`, `r cl(g1$code[2])` et `r cl(g1$code[3])` forment le haut du classement ; `r cl(g1$code[9])` et `r cl(g1$code[10])` en occupent le bas ([figure du classement](classement.qmd#fig-bt-global)). `r txt_rangs`
+
+**Les profils.** Le classement `r phrase_prof` (test de permutation, la page [Selon le profil](croisements.qmd)). Ces différences sont des écarts de classement entre groupes de répondants, non des effets causaux : les variables de milieu sont corrélées entre elles, et les petits groupes sont estimés avec peu de précision.
+
+**Limites.** L'échantillon est un échantillon de convenance recruté dans le mouvement et filtré sur l'adhésion aux revendications (au moins sept sur dix jugées légitimes) : le classement décrit des priorités *au sein* de personnes qui soutiennent déjà ces revendications, pas l'opinion des lycéens et étudiants en général. Les profils socio-économiques sont déclaratifs et reconstruits ; les groupes minoritaires sont petits. Les comparaisons multiples (dix revendications, plusieurs covariables) obligent à lire les différences isolées avec prudence.

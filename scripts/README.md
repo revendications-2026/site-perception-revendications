@@ -9,3 +9,7 @@ Ils s'exécutent dans l'ordre, depuis la racine du dépôt (c'est ce que fait le
 
 `commun.R` est chargé au début de chaque page : packages, couleurs, fonctions de tableaux, zone de résidence,
 indice de milieu économique, profils de ménage, scores individuels des revendications.
+
+`bradley_terry.R` est chargé par les pages Classement, Selon le profil et Conclusion : modèle de Bradley-Terry
+(algorithme MM, bootstrap par participant) et tests de permutation par covariable. Ces calculs sont gardés
+dans `resultats/bradley_terry_cache.rds` pour n'être faits qu'une fois par mise à jour.

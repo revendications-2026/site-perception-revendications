@@ -18,7 +18,7 @@ pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 ```
 
 ::: {.chiffre}
-[`r n_inscrits`]{.valeur} [participants ont commencé]{.etiquette}
+[`r n_valide`]{.valeur} [participants ont commencé]{.etiquette}
 :::
 
 ::: {.chiffre}
@@ -41,7 +41,7 @@ pc <- function(x) percent(x, accuracy = 1, suffix = "\u00a0%")
 
 <p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](pages/methode.qmd)).</p>
 
-## Contexte
+## Introduction
 
 Depuis 2024, la France traverse une période marquée par d’importantes tensions politiques. Le déficit public continue de se creuser, tandis qu’un sentiment général d’inquiétude grandit au sein de la population française. Parmi les citoyens touchés par ce climat d’incertitude, les jeunes, et plus particulièrement les lycéens et les étudiants, expriment des préoccupations croissantes quant à leur avenir et aux conséquences de cette instabilité structurelle sur leurs conditions d’études. Ces inquiétudes s’inscrivent notamment dans un contexte où, aujourd’hui encore, en France, les lycéens ne sont pas tous soumis aux mêmes conditions d’enseignement, que ce soit en matière d’environnement matériel ou de ressources humaines. Face à ces inégalités et pour pallier ces manquements, une initiative populaire lycéenne a émergé et s’est propagée dans toute la France dès 2026. Les revendications portées par ce mouvement sont claires et définies en dix points, qui couvrent les besoins majeurs de la communauté lycéenne et étudiante. Cependant, compte tenu du contexte politique et économique actuel, il semble réaliste de considérer que l’ensemble de ces revendications ne pourra être satisfait, que ce soit dans l’immédiat ou à plus long terme. Il apparaît donc nécessaire d’établir un ordre de priorité, en identifiant les revendications dont la mise en œuvre présente le caractère le plus urgent. Certaines de ces revendications sont propres aux lycées, tandis que d’autres concernent également l’enseignement supérieur. Une étude a donc été menée auprès d’un public large, regroupant lycéens, étudiants et leur entourage, afin d’identifier lesquelles de ces revendications apparaissent les plus urgentes.
 
@@ -70,14 +70,37 @@ Pour hiérarchiser les dix revendications, l'étude repose sur une comparaison p
 
 À la suite de ces comparaisons, les répondants ont pu indiquer l’évolution de leur degré d’engagement et de satisfaction vis-à-vis des actions gouvernementales au cours de la période du 30 septembre au 2 novembre 2026. Enfin, ils étaient invités, avec une question ouverte, à détailler les mesures qu’ils estiment les plus pertinentes à court et à long terme pour répondre à la crise actuelle.
 
+## Données et traitement {#sec-donnees}
+
+Les données proviennent d'un export JATOS : un enregistrement par étape du parcours (consentement, lecture des revendications, chaque comparaison, questionnaire de profil, pages de fin). Le site télécharge l'export le plus récent depuis MindProbe, le lit avec `scripts/2_analyser_donnees.R` (reconnaissance du format, suppression des doublons de réponses, parcours complets uniquement : 30 comparaisons et page de fin, variables typées), puis recalcule toutes les pages : effectifs, tableaux, figures et phrases chiffrées. Voir la page [Méthode et mise à jour](pages/methode.qmd). Fichier lu pour cette version : `r fichier_lu`.
+
+```{r}
+#| label: tbl-entonnoir
+#| tbl-cap: "Du filtre de légitimité à l'échantillon analysé"
+data.frame(
+  Étape = c("Ont validé la page de lecture des revendications",
+            "Écartés (au plus 6 revendications jugées légitimes)",
+            "Autorisés à poursuivre (au moins 7 revendications légitimes)",
+            "Ont terminé le parcours (30 comparaisons et questionnaire de profil)",
+            "Analysés (lycéens, étudiants et adultes)"),
+  Effectif = c(n_valide, n_ecartes, n_passes, n_complets, n_rep),
+  check.names = FALSE) |>
+  flextable() |>
+  align(j = 2, align = "center", part = "all") |>
+  bold(i = 5) |>
+  autofit()
+```
+
+Au total, `r n_valide` personnes ont validé la page de lecture des revendications. `r n_ecartes` ont été écartées par le filtre de légitimité (`r percent(n_ecartes / n_valide, accuracy = 1)`) et `r n_passes` ont poursuivi l'étude. Parmi elles, `r n_complets` ont terminé le parcours complet (`r percent(n_complets / n_passes, accuracy = 1)`). `r if (n_hors_cible > 0) paste0(n_hors_cible, " réponse(s) hors de la population visée (collégien·ne ou statut non renseigné) ", if (n_hors_cible > 1) "ont" else "a", " été retirée(s) : ")`Seuls les `r n_rep` questionnaires complets de lycéens, d'étudiants et d'adultes sont analysés par la suite.
+
 ## Contenu du site
 
 | Page | Contenu |
 |---|---|
-| [Profil des répondants](pages/repondants.qmd) | Statut, âge, lieu de résidence, milieu social (covariables seules) |
-| [Classement](pages/classement.qmd) | Classement des revendications par urgence |
-| [Modèle de Bradley-Terry](pages/06_bradley_terry.Rmd) | Classement par modèle statistique, revendications distinctes, qualité d'ajustement |
-| [Revendications selon le profil](pages/croisements.qmd) | Les deux ensemble : le classement varie-t-il selon le profil ? |
+| [Répondants](pages/repondants.qmd) | Qui a répondu : statut, âge, lieu de résidence, milieu social, passation (covariables seules) |
+| [Classement](pages/classement.qmd) | Classement des revendications par ordre d'urgence (Bradley-Terry, bootstrap) |
+| [Modèle de Bradley-Terry : détail](pages/06_bradley_terry.Rmd) | Effet de position, revendications distinctes, qualité d'ajustement |
+| [Selon le profil](pages/croisements.qmd) | Les deux ensemble : le classement change-t-il selon le profil ? Exploration interactive |
 | [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
 | [Réponses libres](pages/textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
-| [Annexes](pages/passation.qmd) | Conditions de passation et tableaux de synthèse |
+| [Conclusion](pages/conclusion.qmd) | Classement, profils et limites |

@@ -39,3 +39,6 @@ figure.figure, .cell-output-display { margin-bottom: 1.4rem; }
 
 /* Sommaire, menus et pied de page : jamais justifiés */
 #TOC li, nav li, .sidebar li, .dropdown-menu li, .nav-footer li { text-align: left; hyphens: none; }
+
+/* Menu du haut : une seule ligne par entrée */
+.navbar .nav-link, .navbar .menu-text { white-space: nowrap; }

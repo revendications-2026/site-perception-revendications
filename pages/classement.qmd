@@ -1,12 +1,41 @@
 ---
-title: "Classement des revendications par urgence"
-description: "Quelles revendications les répondants jugent-ils les plus urgentes ? Score de choix, modèle de Bradley-Terry et légitimité perçue."
+title: "Classement des revendications par ordre d'urgence"
+description: "Quelles revendications les répondants jugent-ils les plus urgentes ? Modèle de Bradley-Terry avec intervalles par bootstrap."
 ---
 
 ```{r}
 #| include: false
 source("scripts/commun.R")
+source("scripts/bradley_terry.R")
+```
 
+## Méthode
+
+Chaque répondant a effectué 30 comparaisons parmi les 45 paires possibles de revendications et a désigné à chaque fois la plus urgente. Ces choix sont analysés avec le modèle de Bradley-Terry : chaque revendication reçoit une force $\theta_i$ telle que la probabilité de choisir $i$ face à $j$ vaut $e^{\theta_i} / (e^{\theta_i} + e^{\theta_j})$. Les forces sont estimées par l'algorithme MM de Hunter, avec une demi-victoire fictive par paire ordonnée pour éviter les estimations infinies, et centrées de sorte que la revendication « moyenne » ait une force nulle. Pour que le résultat se lise facilement, chaque force est convertie en probabilité de l'emporter face à une revendication de force moyenne, $e^{\theta_i} / (1 + e^{\theta_i})$ : 50 % signifie une urgence moyenne. Les intervalles de confiance à 95 % et les intervalles de rang proviennent d'un bootstrap par participant (500 rééchantillonnages) : on tire les répondants avec remise, et non les comparaisons, car les 30 choix d'une même personne ne sont pas indépendants.
+
+## Résultat global
+
+Sur l'ensemble des `r n_rep` répondants, la revendication jugée la plus urgente est `r cl(g1$code[1])` : elle l'emporte face à une revendication moyenne dans `r percent(g1$p[1], accuracy = 1)` des cas (`r ic(1)`) et arrive en tête dans `r percent(g1$p_premier[1], accuracy = 1)` des rééchantillonnages. Elle est suivie de `r cl(g1$code[2])` (`r percent(g1$p[2], accuracy = 1)`, `r ic(2)`) et de `r cl(g1$code[3])` (`r percent(g1$p[3], accuracy = 1)`, `r ic(3)`). À l'autre extrémité, `r cl(g1$code[10])` (`r percent(g1$p[10], accuracy = 1)`, `r ic(10)`) est la moins urgente, après `r cl(g1$code[9])` (`r percent(g1$p[9], accuracy = 1)`). Le classement du modèle est très proche de la simple part de comparaisons gagnées (corrélation de Spearman : `r formatC(rho, format = "f", digits = 2, decimal.mark = ",")`) ; le modèle apporte surtout les intervalles de confiance et la prise en compte des paires effectivement proposées.
+
+```{r}
+#| label: fig-bt-global
+#| fig-cap: "Classement des revendications par ordre d'urgence : probabilité de l'emporter face à une revendication moyenne (modèle de Bradley-Terry, IC 95 % par bootstrap sur les participants)"
+#| fig-height: 4.6
+bt_glob |>
+  mutate(revendication = factor(lib_court[code], levels = rev(lib_court[ordre_glob]))) |>
+  ggplot(aes(p, revendication)) +
+  geom_vline(xintercept = 0.5, linetype = "dotted", colour = "grey50") +
+  geom_pointrange(aes(xmin = p_lo, xmax = p_hi), colour = "#2c7fb8", size = 0.45) +
+  scale_x_continuous(labels = label_percent()) +
+  labs(x = "Probabilité de l'emporter face à une revendication moyenne", y = NULL)
+```
+
+Les intervalles de rang montrent quelles positions sont solides. `r txt_rangs`
+
+Le détail du modèle (effet de position, tests entre revendications voisines, qualité d'ajustement, comparaison lycéens / étudiants) est présenté dans la page [Modèle de Bradley-Terry : détail](06_bradley_terry.Rmd).
+
+```{r}
+#| include: false
 essais_c <- base_complete |>
   filter(participant %in% rep$participant) |>
   transmute(participant, gauche = as.integer(gauche_id), droite = as.integer(droite_id),
@@ -14,7 +43,6 @@ essais_c <- base_complete |>
 n_essais <- nrow(essais_c)
 n_juges  <- n_distinct(essais_c$participant)
 codes    <- sprintf("R%02d", 1:10)
-lib_long <- setNames(revendications$libelle, revendications$code)
 
 # --- 1. Score global : part des comparaisons gagnées, IC de Wilson ----------------
 wilson <- function(x, n, z = 1.96) {
@@ -57,51 +85,7 @@ leg <- tibble(code = codes,
 n_leg <- nrow(legitimite)
 rho_leg <- cor(leg$legitime, leg$part, method = "spearman")
 
-pc <- function(x) percent(x, accuracy = 1)
-top <- score_glob[1:3, ]; bas <- score_glob[8:10, ]
 ```
-
-Les `r n_juges` répondants qui ont terminé le questionnaire ont fait `r format(n_essais, big.mark = " ")` comparaisons par paires. À chaque fois, ils devaient choisir, entre deux revendications, celle qu'ils jugeaient **la plus urgente**. Chaque revendication a donc été proposée environ `r format(round(mean(score_glob$n_vue), -1), big.mark = " ")` fois.
-
-::: {.callout-note appearance="simple"}
-## En résumé
-Les trois revendications jugées les plus urgentes sont : **`r tolower(top$libelle[1])`** (choisie dans `r pc(top$part[1])` des comparaisons où elle apparaît), **`r tolower(top$libelle[2])`** (`r pc(top$part[2])`) et **`r tolower(top$libelle[3])`** (`r pc(top$part[3])`). À l'autre bout du classement, **`r tolower(bas$libelle[3])`** n'est choisie que dans `r pc(bas$part[3])` des cas.
-:::
-
-## Score de choix
-
-Le score le plus simple est la **part des comparaisons gagnées** : sur toutes les fois où une revendication a été proposée, combien de fois a-t-elle été choisie ? Une revendication jugée aussi urgente que les autres obtiendrait 50 %.
-
-```{r}
-#| label: fig-score
-#| fig-cap: "Part des comparaisons où chaque revendication est choisie (ensemble des répondants complets ; barres : intervalle de confiance à 95 %, méthode de Wilson). La ligne pointillée marque 50 %."
-#| fig-height: 4.8
-ggplot(score_glob, aes(part, revendication)) +
-  geom_vline(xintercept = 0.5, linetype = "dashed", colour = "grey60") +
-  geom_col(aes(fill = part > 0.5), width = 0.65) +
-  geom_errorbar(aes(xmin = bas, xmax = haut), width = 0.25, colour = "grey25", orientation = "y") +
-  geom_text(aes(x = haut + 0.015, label = pc(part)), hjust = 0, size = 3.6) +
-  scale_fill_manual(values = c(`TRUE` = "#2c7fb8", `FALSE` = "#a6bddb"), guide = "none") +
-  scale_x_continuous(labels = label_percent(), limits = c(0, 0.85), expand = c(0, 0)) +
-  labs(x = "Part des comparaisons où la revendication est choisie", y = NULL)
-```
-
-```{r}
-#| label: tbl-score
-#| tbl-cap: "Classement des revendications selon la part des comparaisons gagnées"
-score_glob |>
-  transmute(Rang = rang, Revendication = libelle,
-            `Choisie` = n_choisie, `Proposée` = n_vue,
-            `Part choisie` = pc(part),
-            `IC 95 %` = paste0("[", pc(bas), " ; ", pc(haut), "]")) |>
-  flextable() |>
-  align(j = c(1, 3:6), align = "center", part = "all") |>
-  autofit()
-```
-
-## Modèle de Bradley-Terry
-
-Le score de choix dépend un peu des adversaires tirés au hasard : une revendication souvent opposée aux plus urgentes est désavantagée. Le **modèle de Bradley-Terry**, qui prolonge la loi du jugement comparatif [@thurstone_law_1927], corrige ce biais et tient compte d'un éventuel avantage de la position à l'écran. Il est présenté en détail dans la page [Modèle de Bradley-Terry](06_bradley_terry.Rmd) : classement, revendications réellement distinctes, qualité d'ajustement et comparaison lycéens / étudiants.
 
 ## Matrice des confrontations
 

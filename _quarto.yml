@@ -10,7 +10,7 @@ project:
     - pages/croisements.qmd
     - pages/periode.qmd
     - pages/textes.qmd
-    - pages/passation.qmd
+    - pages/conclusion.qmd
     - pages/04_graphs_conso.Rmd
     - pages/methode.qmd
 
@@ -20,7 +20,7 @@ csl: ressources/apa.csl
 link-citations: true
 
 website:
-  title: "Revendications lycéennes 2026"
+  title: "Revendications 2026"
   site-url: "https://revendications-2026.github.io/site-perception-revendications/"
   page-navigation: true
   back-to-top-navigation: true
@@ -33,19 +33,19 @@ website:
       - text: Classement
         menu:
           - href: pages/classement.qmd
-            text: Score de choix
+            text: Par ordre d'urgence
           - href: pages/06_bradley_terry.Rmd
-            text: Modèle de Bradley-Terry
+            text: "Modèle de Bradley-Terry : détail"
       - href: pages/croisements.qmd
         text: Selon le profil
       - href: pages/periode.qmd
-        text: Période et engagement
+        text: Période
       - href: pages/textes.qmd
         text: Réponses libres
+      - href: pages/conclusion.qmd
+        text: Conclusion
       - text: Annexes
         menu:
-          - href: pages/passation.qmd
-            text: Conditions de passation
           - href: pages/04_graphs_conso.Rmd
             text: Tableaux de synthèse
           - href: pages/methode.qmd

@@ -23,15 +23,15 @@ MindProbe (JATOS) et se met à jour d'un clic.
 
 | Ce que je veux changer | Fichier |
 |---|---|
-| L'accueil (contexte, protocole, chiffres clés) | `index.qmd` |
-| Le profil des répondants (statut, âge, cartes, milieu, ACM) | `pages/repondants.qmd` |
-| Le classement des revendications | `pages/classement.qmd` |
-| Le modèle de Bradley-Terry | `pages/06_bradley_terry.Rmd` |
-| Les revendications selon le profil (statut, milieu, bourse…) | `pages/croisements.qmd` |
-| Les notes par période | `pages/periode.qmd` |
-| L'analyse détaillée par période et la frise | `pages/periode_morceaux/Analyse_mouvement_lyceen_2026.Rmd`, `Cinetique.Rmd` |
+| L'accueil (introduction, protocole, données et traitement) | `index.qmd` |
+| Les répondants (statut, âge, cartes, milieu, bourse, passation, synthèse) | `pages/repondants.qmd` |
+| Le classement par ordre d'urgence (Bradley-Terry, bootstrap) | `pages/classement.qmd` |
+| Le détail du modèle de Bradley-Terry | `pages/06_bradley_terry.Rmd` |
+| Le classement selon le profil (tests, graphique interactif) | `pages/croisements.qmd` |
+| La période et l'engagement (+ annexes A, B, C) | `pages/periode.qmd` |
+| La frise et le graphique interactif de la période | `pages/periode_morceaux/Cinetique.Rmd`, `frise_macron_gouvernement.html` |
 | Les réponses libres (thèmes, mots-clés) | `pages/textes.qmd` |
-| Les conditions de passation | `pages/passation.qmd` |
+| La conclusion | `pages/conclusion.qmd` |
 | Les tableaux de synthèse | `pages/04_graphs_conso.Rmd` |
 | La page « Méthode et mise à jour » | `pages/methode.qmd` |
 | Le menu du haut, l'ordre des pages | `_quarto.yml` |
@@ -39,6 +39,9 @@ MindProbe (JATOS) et se met à jour d'un clic.
 | Les références bibliographiques | `ressources/senso_biblio.bib` |
 | La lecture des données (filtre, participants complets) | `scripts/2_analyser_donnees.R` |
 | Les variables partagées par toutes les pages (milieu, profils, scores) | `scripts/commun.R` |
+| Le calcul du modèle de Bradley-Terry et des tests par groupe | `scripts/bradley_terry.R` |
+
+Le texte et les calculs viennent du document de classe **Doc_mere_complet.qmd**, découpé en pages.
 
 **Modifier directement sur GitHub :** ouvrir le fichier → crayon ✏️ en haut à droite → modifier → **Commit changes**.
 Puis lancer la mise à jour (ci-dessous) pour voir le changement sur le site.
