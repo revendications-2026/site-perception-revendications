@@ -1,0 +1,92 @@
+---
+title: "Quelles revendications lycéennes et étudiantes sont les plus urgentes ?"
+subtitle: "Étude par comparaison de paires — cours de perception du consommateur, M2"
+page-layout: full
+toc: true
+---
+
+```{r}
+#| include: false
+source("R/commun.R")
+cl <- classement |> mutate(code = as.character(code))
+date_maj <- format(date_donnees, "%d/%m/%Y à %Hh%M")
+```
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-3}
+::: {.chiffre}
+<span class="valeur">`r n_inscrits`</span>
+<span class="etiquette">participants ont validé la page de lecture</span>
+:::
+:::
+
+::: {.g-col-12 .g-col-md-3}
+::: {.chiffre}
+<span class="valeur">`r n_rep`</span>
+<span class="etiquette">questionnaires complets analysés</span>
+:::
+:::
+
+::: {.g-col-12 .g-col-md-3}
+::: {.chiffre}
+<span class="valeur">`r format(nrow(base_complete), big.mark = " ")`</span>
+<span class="etiquette">comparaisons par paires</span>
+:::
+:::
+
+::: {.g-col-12 .g-col-md-3}
+::: {.chiffre}
+<span class="valeur">`r n_lyc` / `r n_etu`</span>
+<span class="etiquette">lycéen·ne·s / étudiant·e·s</span>
+:::
+:::
+
+:::
+
+::: {.callout-tip appearance="simple"}
+## Résultat principal
+Les trois revendications jugées les plus urgentes sont : **`r cl$libelle[1]`** (choisie dans `r percent(cl$part_choisie[1], accuracy = 1)` des comparaisons où elle apparaît), **`r tolower(cl$libelle[2])`** (`r percent(cl$part_choisie[2], accuracy = 1)`) et **`r tolower(cl$libelle[3])`** (`r percent(cl$part_choisie[3], accuracy = 1)`). Le détail est donné dans la page [Classement](classement.qmd).
+:::
+
+<p class="maj">Données MindProbe du `r date_maj`. Le site est recalculé à chaque mise à jour (voir [Méthode et mise à jour](methode.qmd)).</p>
+
+## Contexte
+
+Depuis 2024, la France traverse une période marquée par d’importantes tensions politiques. Le déficit public continue de se creuser, tandis qu’un sentiment général d’inquiétude grandit au sein de la population française. Parmi les citoyens touchés par ce climat d’incertitude, les jeunes, et plus particulièrement les lycéens et les étudiants, expriment des préoccupations croissantes quant à leur avenir et aux conséquences de cette instabilité structurelle sur leurs conditions d’études. Ces inquiétudes s’inscrivent notamment dans un contexte où, aujourd’hui encore, en France, les lycéens ne sont pas tous soumis aux mêmes conditions d’enseignement, que ce soit en matière d’environnement matériel ou de ressources humaines. Face à ces inégalités et pour pallier ces manquements, une initiative populaire lycéenne a émergé et s’est propagée dans toute la France dès 2026. Les revendications portées par ce mouvement sont claires et définies en dix points, qui couvrent les besoins majeurs de la communauté lycéenne et étudiante. Cependant, compte tenu du contexte politique et économique actuel, il semble réaliste de considérer que l’ensemble de ces revendications ne pourra être satisfait, que ce soit dans l’immédiat ou à plus long terme. Il apparaît donc nécessaire d’établir un ordre de priorité, en identifiant les revendications dont la mise en œuvre présente le caractère le plus urgent. Certaines de ces revendications sont propres aux lycées, tandis que d’autres concernent également l’enseignement supérieur. Une étude a donc été menée auprès d’un public large, regroupant lycéens, étudiants et leur entourage, afin d’identifier lesquelles de ces revendications apparaissent les plus urgentes.
+
+### Les dix revendications
+
+```{r}
+#| label: tbl-revendications
+#| tbl-cap: "Les dix revendications du mouvement présentées aux répondants"
+revendications |>
+  transmute(Code = code, Revendication = libelle) |>
+  flextable() |>
+  autofit()
+```
+
+## Protocole
+
+### Filtrage
+
+Présentée sous la forme d’un questionnaire, l'étude a été diffusée sur les réseaux sociaux, notamment au sein de groupes réunissant des étudiants et lycéens (groupes de promotion, de classe et autres communautés étudiantes et lycéennes). Cette étude incluait dans un premier temps une évaluation de la légitimité des dix revendications proposées, dans un but de filtrage. Le questionnaire s’adressait en effet aux personnes engagées dans le mouvement et adhérant à ses revendications. Seuls les répondants ayant jugé légitimes au moins 7 des 10 revendications étaient autorisés à poursuivre l’étude, ils accédaient alors à la seconde partie du questionnaire. Les répondants ne remplissant pas ce critère ne pouvaient pas accéder à la suite du questionnaire, leur participation prenant fin à cette étape.
+
+### Comparaison
+
+Pour hiérarchiser les dix revendications, l'étude repose sur une comparaison par paires : à chaque étape, le répondant voit deux revendications et désigne celle qu'il juge la plus urgente. Cette méthode concentre la réflexion sur deux propositions à la fois, ce qui est plus simple que de classer dix revendications d'un seul coup. La comparaison par paires repose sur la « loi du jugement comparatif » [@thurstone_law_1927] : plus un objet est choisi souvent face à un autre, plus il se situe haut sur l'échelle mesurée. Cette méthode a déjà servi à hiérarchiser des priorités collectives : des objectifs nationaux [@bettman_measuring_1971], l'importance de ministères [@zucco_measuring_2019] ou les principes d'une réforme de santé [@louviere_using_2010]. Contrairement à une échelle de notation, où toutes les propositions peuvent être jugées « très urgentes », le choix forcé oblige le répondant à arbitrer.
+
+### Informations complémentaires
+
+À la suite de ces comparaisons, les répondants ont pu indiquer l’évolution de leur degré d’engagement et de satisfaction vis-à-vis des actions gouvernementales au cours de la période du 30 septembre au 2 novembre 2026. Enfin, ils étaient invités, avec une question ouverte, à détailler les mesures qu’ils estiment les plus pertinentes à court et à long terme pour répondre à la crise actuelle.
+
+## Contenu du site
+
+| Page | Contenu |
+|---|---|
+| [Profil des répondants](repondants.qmd) | Statut, âge, lieu de résidence, milieu social (covariables seules) |
+| [Classement](classement.qmd) | Classement des revendications par urgence |
+| [Revendications selon le profil](croisements.qmd) | Les deux ensemble : le classement varie-t-il selon le profil ? |
+| [Période et engagement](periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
+| [Réponses libres](textes.qmd) | Les mesures proposées dans la question ouverte de fin de questionnaire |
+| [Annexes](passation.qmd) | Conditions de passation et tableaux de synthèse |

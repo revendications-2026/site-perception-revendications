@@ -1,0 +1,85 @@
+---
+title: "Perception de la période et engagement"
+description: "Attentes, jugement sur la gestion et engagement, avant, pendant et après les vacances de la Toussaint."
+---
+
+```{r}
+#| include: false
+source("R/commun.R")
+```
+
+## Notes moyennes par période
+
+```{r}
+#| label: calc-perception
+dims <- c(attentes = "Attentes", gestion = "Gestion", engagement = "Engagement")
+periodes <- c(avant = "Avant", vacances = "Vacances", rentree = "Rentrée")
+
+percep <- rep |>
+  select(participant, statut, matches("^(attentes|gestion|engagement)_(avant|vacances|rentree)$")) |>
+  tidyr::pivot_longer(-c(participant, statut),
+                      names_to = c("dimension", "periode"), names_sep = "_",
+                      values_to = "note") |>
+  filter(!is.na(note)) |>
+  mutate(dimension = factor(dims[dimension], levels = dims),
+         periode = factor(periodes[periode], levels = periodes))
+
+moy <- function(dim, per, g = NULL) {
+  d <- percep |> filter(dimension == dim, periode == per)
+  if (!is.null(g)) d <- d |> filter(statut == g)
+  formatC(mean(d$note), format = "f", digits = 1, decimal.mark = ",")
+}
+```
+
+Pour trois périodes (avant, pendant les vacances, à la rentrée), les répondants ont noté leurs attentes, leur jugement sur la gestion et leur engagement. Le @tbl-perception donne les notes moyennes par statut et la @fig-perception leur évolution. Les notes de gestion restent basses (`r moy("Gestion", "Avant")` en moyenne avant, `r moy("Gestion", "Rentrée")` à la rentrée). Les notes d'engagement sont nettement plus élevées (`r moy("Engagement", "Avant")` avant, `r moy("Engagement", "Rentrée")` à la rentrée). Les attentes augmentent entre la période d'avant (`r moy("Attentes", "Avant")`) et la rentrée (`r moy("Attentes", "Rentrée")`). L'engagement est l'indicateur qui distingue le plus les deux groupes. Les lycéen·ne·s se déclarent plus engagé·e·s que les étudiant·e·s avant (`r moy("Engagement", "Avant", "Lycéen·ne")` contre `r moy("Engagement", "Avant", "Étudiant·e")`) et à la rentrée (`r moy("Engagement", "Rentrée", "Lycéen·ne")` contre `r moy("Engagement", "Rentrée", "Étudiant·e")`). Leur engagement baisse pendant les vacances (`r moy("Engagement", "Vacances", "Lycéen·ne")`).
+
+```{r}
+#| label: tbl-perception
+#| tbl-cap: "Notes moyennes (écart-type) par période et par statut ; p : test de Wilcoxon lycéens / étudiants"
+ms <- function(x) paste0(formatC(mean(x), format = "f", digits = 2, decimal.mark = ","),
+                         " (", formatC(sd(x), format = "f", digits = 2, decimal.mark = ","), ")")
+t_percep <- percep |>
+  group_by(dimension, periode) |>
+  summarise(
+    `Lycéen·ne`  = ms(note[statut == "Lycéen·ne"]),
+    `Étudiant·e` = ms(note[statut == "Étudiant·e"]),
+    Autre        = ms(note[statut == "Autre"]),
+    Total        = ms(note),
+    p = fmt_p(wilcox.test(note[statut == "Lycéen·ne"],
+                          note[statut == "Étudiant·e"], exact = FALSE)$p.value),
+    .groups = "drop") |>
+  mutate(across(c(dimension, periode), as.character))
+
+flextable(t_percep) |>
+  set_header_labels(dimension = "Dimension", periode = "Période",
+                    `Lycéen·ne` = paste0("Lycéen·ne\n(N = ", n_lyc, ")"),
+                    `Étudiant·e` = paste0("Étudiant·e\n(N = ", n_etu, ")"),
+                    Autre = paste0("Autre\n(N = ", n_autre, ")"),
+                    Total = paste0("Total\n(N = ", n_rep, ")")) |>
+  merge_v(j = "dimension") |> valign(j = "dimension", valign = "top") |>
+  bold(j = "dimension") |>
+  hline(i = c(3, 6), border = officer::fp_border(color = "grey60")) |>
+  align(j = 3:7, align = "center", part = "all") |>
+  autofit()
+```
+
+```{r}
+#| label: fig-perception
+#| fig-cap: "Évolution des notes moyennes selon la période et le statut (barres : intervalle de confiance à 95 %)"
+#| fig-height: 3.8
+percep |>
+  group_by(dimension, periode, statut) |>
+  summarise(m = mean(note), se = sd(note) / sqrt(n()), .groups = "drop") |>
+  ggplot(aes(periode, m, colour = statut, group = statut)) +
+  geom_line(position = position_dodge(width = 0.3)) +
+  geom_pointrange(aes(ymin = m - 1.96 * se, ymax = m + 1.96 * se),
+                  position = position_dodge(width = 0.3), size = 0.3) +
+  facet_wrap(~ dimension) +
+  scale_colour_manual(values = couleurs_statut, breaks = names(couleurs_statut)) +
+  scale_y_continuous(limits = c(1, 5), breaks = 1:5) +
+  labs(x = NULL, y = "Note moyenne", colour = "Statut") +
+  theme(legend.position = "top")
+```
+
+```{r, child = "Analyse_mouvement_lyceen_2026.Rmd"}
+```

@@ -1,0 +1,84 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - repondants.qmd
+    - classement.qmd
+    - croisements.qmd
+    - periode.qmd
+    - textes.qmd
+    - passation.qmd
+    - 04_graphs_conso.Rmd
+    - methode.qmd
+
+lang: fr
+bibliography: senso_biblio.bib
+csl: apa.csl
+link-citations: true
+
+website:
+  title: "Revendications lycéennes 2026"
+  site-url: ""
+  page-navigation: true
+  back-to-top-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Accueil
+      - href: repondants.qmd
+        text: Répondants
+      - href: classement.qmd
+        text: Classement
+      - href: croisements.qmd
+        text: Selon le profil
+      - href: periode.qmd
+        text: Période et engagement
+      - href: textes.qmd
+        text: Réponses libres
+      - text: Annexes
+        menu:
+          - href: passation.qmd
+            text: Conditions de passation
+          - href: 04_graphs_conso.Rmd
+            text: Tableaux de synthèse
+          - href: methode.qmd
+            text: Méthode et mise à jour
+    right:
+      - icon: github
+        href: https://github.com/
+        aria-label: Code source
+  page-footer:
+    left: "Cours de perception du consommateur — M2"
+    right: "Site généré avec Quarto à partir des données MindProbe"
+
+format:
+  html:
+    theme: [cosmo, styles.scss]
+    toc: true
+    toc-location: right
+    toc-title: "Sur cette page"
+    number-sections: false
+    fig-align: center
+    fig-dpi: 150
+    fig-width: 8
+    df-print: kable
+
+execute:
+  echo: false
+  warning: false
+  message: false
+
+knitr:
+  opts_chunk:
+    message: false
+    warning: false
+    fig.align: "center"
+    dev: "ragg_png"
+
+crossref:
+  fig-title: Figure
+  tbl-title: Tableau
+  fig-prefix: figure
+  tbl-prefix: tableau
+  title-delim: " :"

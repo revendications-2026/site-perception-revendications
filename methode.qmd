@@ -1,0 +1,38 @@
+---
+title: "Méthode et mise à jour"
+description: "Comment les données sont récupérées, nettoyées et analysées, et comment mettre le site à jour."
+---
+
+## D'où viennent les données
+
+Le questionnaire a été programmé avec jsPsych et hébergé sur **MindProbe**, un serveur JATOS. Chaque participant laisse une suite de lignes JSON (consentement, lecture des revendications, 30 paires, questions de profil, question ouverte). Ces réponses ne sont **jamais publiées** : elles sont téléchargées au moment de la mise à jour, transformées en tableaux, puis effacées. Le site ne présente que des résultats agrégés.
+
+## Chaîne de traitement
+
+1. **Téléchargement** : `R/telecharger_jatos.sh` interroge l'API de JATOS avec un jeton d'accès personnel (stocké dans les secrets GitHub, jamais dans le code) et récupère toutes les réponses de l'étude.
+2. **Nettoyage** : `R/analyser_donnees.R` lit l'export, reconnaît le format, garde la dernière réponse de chaque page en cas de retour en arrière, repère les participants complets (30 paires et page de fin) et applique le filtre de légitimité (participant écarté s'il juge 6 revendications ou moins légitimes). Il écrit `etude_perception.RData`.
+3. **Analyses** : chaque page du site charge ce fichier via `R/commun.R` (variables communes : statut, zone de résidence, milieu économique, profils de ménage, scores des revendications), puis calcule ses propres figures et tableaux.
+4. **Publication** : Quarto assemble les pages en site web, publié sur GitHub Pages.
+
+Tous les chiffres cités dans le texte sont calculés au moment du rendu : ils se mettent à jour avec les données. Les phrases d'interprétation, elles, ont été écrites à partir des données disponibles lors de la rédaction. Il faut les relire si les résultats changent nettement.
+
+## Mettre le site à jour
+
+Sur la page GitHub du projet : onglet **Actions** → **Mettre à jour le site** → bouton **Run workflow**. Le traitement prend quelques minutes. Le site est ensuite remplacé par la nouvelle version.
+
+Pour travailler sur son ordinateur (RStudio) :
+
+```bash
+export JATOS_TOKEN="jap_..."        # jeton personnel MindProbe
+bash R/telecharger_jatos.sh          # ou déposer un export manuel dans donnees_brutes/
+Rscript R/analyser_donnees.R
+quarto render                        # puis ouvrir _site/index.html
+```
+
+## Choix d'analyse
+
+- **Score de choix** : part des comparaisons où une revendication est choisie quand elle est proposée (intervalle de Wilson).
+- **Modèle de Bradley-Terry** : régression logistique sur les choix, forces centrées, qui corrige les différences d'adversaires tirés au hasard.
+- **Comparaisons de groupes** : score individuel par revendication, test de Wilcoxon (deux groupes) ou de Kruskal-Wallis, correction de Holm sur les dix revendications.
+- **Milieu social** : indice construit à partir de la PCS des deux parents (nomenclature DEPP) et du statut de boursier ; ACM sur la PCS du ménage, la bourse et le lien avec l'Éducation nationale.
+- **Réponses libres** : repérage de thèmes par mots-clés et fréquence des mots, sans publication des réponses.

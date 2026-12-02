@@ -1,0 +1,20 @@
+# Données des participants : jamais dans le dépôt
+donnees_brutes/*
+!donnees_brutes/.gitkeep
+resultats/
+etude_perception.RData
+*.RData
+*.rds
+*.csv
+
+# Fichiers générés
+_site/
+_freeze/
+.quarto/
+*_files/
+/.Rproj.user/
+.Rhistory
+.DS_Store
+
+/.quarto/
+**/*.quarto_ipynb

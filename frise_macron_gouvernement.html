@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crise lycéenne 2026 : prises de parole et décisions de l'exécutif</title>
+<style>
+  :root{
+    --bg:#fafafa; --card:#ffffff; --ink:#1f1e1c; --muted:#6b6a65; --axis:#3a3a3a;
+    --m:#185FA5; --m-l:#E6F1FB; --g:#0F6E56; --g-l:#E1F5EE;
+    --p1:#EDF0F4; --p1t:#3D5170; --p2:#F3EFE7; --p2t:#7A6438; --p3:#ECF1EC; --p3t:#476650;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{max-width:1200px;margin:0 auto;padding:32px 28px 4px;text-align:center}
+  h1{font-size:26px;font-weight:650;margin:0 0 8px;letter-spacing:-.01em}
+  .lead{color:var(--muted);margin:0 auto 18px;font-size:15px;line-height:1.5;max-width:720px}
+  .controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;font-size:14px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid #dcdad2;border-radius:999px;background:#fff;cursor:pointer;user-select:none}
+  .chip input{margin:0;accent-color:var(--ink)}
+  .sw{width:11px;height:11px;border-radius:50%}
+  .scroller{overflow-x:auto;padding:8px 0 28px}
+  .board{position:relative;margin:0 auto}
+  .band{position:absolute;top:0;bottom:0;border-radius:14px}
+  .bandlab{position:absolute;top:14px;transform:translateX(-50%);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .axis{position:absolute;height:4px;border-radius:2px;background:var(--axis)}
+  .axis::after{content:"";position:absolute;right:-16px;top:50%;transform:translateY(-50%);border-left:18px solid var(--axis);border-top:10px solid transparent;border-bottom:10px solid transparent}
+  .ev{position:absolute;width:0;pointer-events:none}
+  .dot{position:absolute;left:0;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid currentColor;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;transition:transform .15s}
+  .stem{position:absolute;left:-1px;width:2px;background:currentColor;opacity:.55}
+  .card{position:absolute;left:0;width:148px;height:86px;transform:translateX(-50%);background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);border:1px solid #e6e6e3;border-top:4px solid currentColor;pointer-events:auto;cursor:pointer;transition:transform .15s, box-shadow .15s;display:flex;flex-direction:column;justify-content:center;text-align:center;outline:none}
+  .card .d{font-size:11.5px;font-weight:650;letter-spacing:.02em;margin-bottom:4px}
+  .card .t{font-size:13px;line-height:1.3;color:var(--ink);font-weight:500}
+  .ev.m{color:var(--m)} .ev.g{color:var(--g)}
+  .ev.future .card{border-top-style:dashed;background:#fbfbf9}
+  .ev:hover .card,.ev.active .card,.card:focus{transform:translateX(-50%) translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.13)}
+  .ev:hover .dot,.ev.active .dot{transform:translate(-50%,-50%) scale(1.25)}
+  .ev.hidden{display:none}
+  .tip{position:fixed;overflow:auto;z-index:20;width:440px;max-width:calc(100vw - 16px);background:#1f1e1c;color:#fff;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;box-shadow:0 12px 32px rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .12s}
+  .tip.show{opacity:1}
+  .tip .tag{display:inline-block;font-size:11px;font-weight:650;padding:2px 9px;border-radius:999px;margin-bottom:8px}
+  .tip .td{font-size:12px;opacity:.7}
+  .tip .ts{margin-top:8px;font-size:12px;opacity:.7}
+  .tip .tt{font-weight:650;font-size:15px;margin:2px 0 6px}
+  footer{max-width:1000px;margin:0 auto;padding:0 28px 40px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  footer .srch{font-weight:650;color:var(--ink);font-size:13px;margin-bottom:6px}
+  footer ol{margin:0 0 12px;padding-left:20px}
+  footer a{color:#3D5170}
+</style>
+</head>
+<body>
+<header>
+  <h1>Crise lycéenne 2026 : prises de parole et décisions du gouvernement</h1>
+  <p class="lead">Du 30 septembre à fin novembre 2026. Passe la souris sur une carte (ou touche-la sur mobile) pour lire le détail. La carte en pointillés correspond à une échéance à venir.</p>
+</header>
+<div class="scroller"><div class="board" id="board"></div></div>
+<div class="tip" id="tip"></div>
+<footer><div class="srch">Sources</div><ol id="srclist"></ol><p>Les chiffres de participation sont ceux des autorités, sauf mention contraire. Les sources « AFP » renvoient à des dépêches de l'Agence France-Presse reprises par d'autres médias. L'espacement entre les cartes est régulier et ne représente pas la durée réelle.</p></footer>
+<script>
+const EVENTS = [
+  {"d": "2026-09-30", "who": "g", "date": "30 septembre", "short": "Condamnation des violences", "text": "Emmanuel Macron déclare que dans une démocratie, « la violence, elle, ne l'est jamais » légitime. Sans les nommer, il répond aux élus LFI : selon lui, les responsables politiques ne sont pas là pour « agiter les peurs ».", "src": [["LCP", "https://lcp.fr/actualites/blocages-de-lycees-rien-ne-legitime-la-violence-reagit-emmanuel-macron-442723"]]},
+  {"d": "2026-10-01", "who": "g", "date": "1er octobre", "short": "Cellule interministérielle de crise", "text": "Le Premier ministre Sébastien Lecornu réunit une cellule interministérielle de crise. À son issue, Matignon parle de « violences urbaines » et accuse LFI d'une « manœuvre ». LFI répond que le mouvement est « spontané ».", "src": [["LCP", "https://lcp.fr/actualites/blocage-des-lycees-matignon-evoque-des-violences-urbaines-et-denonce-une-manoeuvre-de"]]},
+  {"d": "2026-10-05", "who": "g", "date": "4-6 octobre", "short": "Les « cinq chantiers »", "text": "Le 4 octobre, dans une lettre à sept ministres, Sébastien Lecornu lance « cinq chantiers » pour répondre aux difficultés des lycéens et demande la reprise des cours là où la sécurité le permet. Le 6 octobre, à l'Assemblée, il qualifie de « mensonge » l'idée d'« instructions politiques de répression policière » et évoque des « accidents » qui doivent donner lieu à des enquêtes. Le ministre de l'Intérieur indique que dix enquêtes ont été confiées à l'IGPN.", "src": [["LCP (4 oct.)", "https://lcp.fr/actualites/lycees-bloques-sebastien-lecornu-lance-cinq-chantiers-et-veut-la-reprise-des-cours"], ["LCP (6 oct.)", "https://lcp.fr/actualites/mobilisation-lyceenne-parler-d-instructions-politiques-de-repression-policiere-est-un"], ["AFP", "https://www.sudradio.fr/societe/mouvement-des-lyceens-lecornu-defend-lordre-et-cible-a-nouveau-lfi"]]},
+  {"d": "2026-10-15", "who": "g", "date": "15 octobre", "short": "Déplacement ministériel en Gironde", "text": "Le ministre de l'Éducation Édouard Geffray se rend au lycée des Iris de Lormont, saccagé et en partie incendié le 8 octobre en marge de la mobilisation. Il échange ensuite avec des délégués lycéens au lycée des Graves à Gradignan.", "src": [["AFP", "https://www.sudradio.fr/societe/lycees-geffray-en-gironde-pour-denoncer-les-violences-et-afficher-un-dialogue"], ["franceinfo", "https://www.franceinfo.fr/societe/education/blocage-des-lycees/c-est-une-honte-un-lycee-saccage-en-marge-de-la-mobilisation-pres-de-200-000-euros-de-degats_8230039.html"]]},
+  {"d": "2026-10-18", "who": "g", "date": "18 octobre", "short": "Allocution présidentielle", "text": "Allocution d'une dizaine de minutes, à 20 h, au lendemain des violences du 17 octobre. Emmanuel Macron exprime sa « colère » et sa « honte ». Il dénonce des « factieux » issus de groupuscules d'ultra-gauche rejoints par des délinquants, qu'il distingue des manifestants. Il demande au ministre de l'Intérieur de faire la lumière sur les événements : « J'attends des réponses claires et toute la transparence sera faite. » Les préfets pourront aller jusqu'à interdire certains rassemblements. Il appelle partis et syndicats à condamner les violences, et demande au gouvernement de travailler dans la semaine avec lycéens, étudiants, enseignants et élus.", "src": [["Élysée", "https://www.elysee.fr/front/pdf/elysee-module-27454-fr.pdf"], ["Public Sénat", "https://www.publicsenat.fr/actualites/politique/violences-du-17-octobre-macron-exprime-sa-colere-et-sa-honte-et-promet-toute-la-transparence"], ["LCP", "https://lcp.fr/actualites/violences-du-17-octobre-pour-emmanuel-macron-ceux-qui-ont-detruit-doivent-payer-443949"]]},
+  {"d": "2026-10-20", "who": "g", "date": "20-21 octobre", "short": "Commission d'enquête et syndicats", "text": "Le 20 octobre, à l'initiative de la présidente de l'Assemblée Yaël Braun-Pivet, la commission des lois est dotée des prérogatives d'une commission d'enquête sur les violences du 17 octobre et le maintien de l'ordre. Le 21 octobre, après des couvre-feux localisés, le Premier ministre reçoit les syndicats de salariés ; les organisations lycéennes ne sont pas conviées. La CGT appelle à la grève le 5 novembre.", "src": [["LCP", "https://lcp.fr/actualites/violences-et-maintien-de-l-ordre-l-assemblee-lance-une-commission-d-enquete-sur-le-17"], ["Public Sénat", "https://www.publicsenat.fr/actualites/politique/la-cgt-appelle-a-une-greve-generale-le-5-novembre-a-lissue-de-la-reunion-a-matignon-des-syndicats"]]},
+  {"d": "2026-10-21", "who": "g", "date": "21-22 octobre", "short": "Plateformes et opérateurs", "text": "Le 21 octobre, Matignon réunit les représentants de Meta, Snap, TikTok et d'autres plateformes pour renforcer leur coopération. Le même jour, au Sénat, Laurent Nuñez déclare que suspendre les réseaux sociaux, « rien ne l'interdit en principe ». Dans un courrier confidentiel daté du 22 octobre, révélé par le média Blast, Sébastien Lecornu demande à Orange, SFR, Free et Bouygues Telecom d'anticiper une suspension temporaire de Snapchat, TikTok et Instagram. Aucune suspension n'a été déclenchée.", "src": [["Info.gouv.fr", "https://www.info.gouv.fr/communique/violences-urbaines-l-etat-renforce-sa-cooperation-avec-les-plateformes-numeriques"], ["Séance du Sénat (vidéo Brut)", "https://www.brut.media/fr/videos/suspendre-l-utilisation-des-reseaux-sociaux-rien-ne-l-interdit-en-principe"], ["Next", "https://next.ink/263962/mobilisations-matignon-voulait-couper-les-reseaux-le-gouvernement-veut-elargir-pharos/"]]},
+  {"d": "2026-10-23", "who": "g", "date": "23 octobre", "short": "Les lycéens reçus à l'Élysée", "text": "Emmanuel Macron reçoit des lycéens et des représentants d'organisations lycéennes. Selon l'Élysée, il souhaite « écouter les revendications et les inquiétudes ». Selon les organisations reçues, il annonce une « refonte » de Parcoursup.", "src": [["CIDJ", "https://www.cidj.com/s-orienter/avec-parcoursup/emmanuel-macron-annonce-une-refonte-de-parcoursup"]]},
+  {"d": "2026-10-26", "who": "g", "date": "26 octobre", "short": "Les annonces du gouvernement", "text": "Après avoir reçu les organisations lycéennes et étudiantes, le gouvernement annonce le remplacement de Parcoursup à la rentrée 2028, le plafonnement des classes de seconde à 28 élèves, 15 000 places supplémentaires dans le supérieur, 4 milliards d'euros de prêts pour rénover les lycées et 1 milliard pour les campus. Le matin, des créateurs de contenus sont reçus à Matignon avant les organisations lycéennes et étudiantes, qui dénoncent un « mépris ». Ces organisations réclamaient 10 mesures chiffrées à 10 milliards d'euros.", "src": [["Ministère de l'Éducation", "https://www.education.gouv.fr/remplacement-de-la-plateforme-parcoursup-plafonnement-du-nombre-d-eleves-par-classe-etat-des-506367"], ["L'Étudiant", "https://www.letudiant.fr/lycee/parcoursup-bati-enseignants-bourses-les-pistes-du-gouvernement-pour-repondre-a-la-mobilisation-lyceenne.html"], ["LCP", "https://lcp.fr/actualites/des-influenceurs-recus-avant-eux-a-matignon-les-syndicats-lyceens-et-etudiants-denoncent"]]},
+  {"d": "2026-10-31", "who": "g", "date": "31 octobre", "short": "70 000 policiers et gendarmes", "text": "Pour la 3e journée de mobilisation contre la vie chère, le ministre de l'Intérieur mobilise 70 000 policiers et gendarmes, invoquant un risque « très élevé » de débordements. Le ministère compte 320 000 manifestants, dont 70 000 à Paris ; les organisateurs en revendiquent près de 500 000.", "src": [["Public Sénat", "https://www.publicsenat.fr/actualites/politique/mobilisation-du-31-octobre-a-quoi-faut-il-sattendre"], ["Euronews", "https://fr.euronews.com/video/2026/10/31/acte-iii-de-la-colere-sociale-en-france-une-situation-globalement-calme-premieres-tensions"]]},
+  {"d": "2026-11-02", "who": "g", "date": "2 novembre", "short": "La rentrée", "text": "À 9 h 30, 41 lycées sur 3 700 sont bloqués selon le ministère ; l'USL en recense 150. Édouard Geffray qualifie la situation de « résiduelle » et alerte sur une « année scolaire en risque » pour de nombreux lycéens.", "src": [["LCP", "https://lcp.fr/actualites/blocage-de-lycees-edouard-geffray-evoque-un-mouvement-residuel-mais-alerte-sur-une-annee"], ["AFP", "https://www.dhnet.be/dernieres-depeches/2026/11/02/crise-dans-leducation-des-lycees-bloques-a-laube-dune-semaine-de-mobilisation-JJWOSI7VUVGMHAZHONCJIWVFPQ/"]]},
+  {"d": "2026-11-03", "who": "g", "date": "3 novembre", "short": "Analyse au cas par cas", "text": "48 lycées sont bloqués selon le ministère, 500 selon l'USL. Selon Matignon, ce sont « régulièrement les mêmes lycées » qui sont bloqués : le Premier ministre demande au ministre de l'Éducation une analyse du contexte local de chacun.", "src": [["Euronews", "https://fr.euronews.com/2026/11/03/des-lycees-et-des-universites-bloques-en-amont-de-lappel-a-la-greve-generale"], ["AFP", "https://www.dhnet.be/dernieres-depeches/2026/11/03/crise-dans-leducation-les-blocages-de-retour-sous-surveillance-policiere-RYRIWCXFQND6LGY45ZMZ5JIOWM/"]]},
+  {"d": "2026-11-04", "who": "g", "date": "4 novembre", "short": "Manifester, pas bloquer", "text": "À la veille de la grève du 5 novembre, Édouard Geffray déclare que manifester est légitime, mais que bloquer un lycée est illégal et porte préjudice aux élèves.", "src": [["Public Sénat", "https://www.publicsenat.fr/actualites/education/mouvement-lyceen-manifester-est-legitime-mais-bloquer-un-lycee-est-illegal-et-porte-prejudice-aux-eleves-assure-le-ministre-de-leducation"]]},
+  {"d": "2026-11-05", "who": "g", "date": "5 novembre", "short": "Journée de grève", "text": "Lors de la journée de grève interprofessionnelle, le ministère de l'Intérieur dénombre 193 actions sur la voie publique, rassemblant 575 000 personnes, dont 65 000 à Paris.", "src": [["Ministère de l'Intérieur", "https://www.interieur.gouv.fr/actualites/communiques-de-presse/bilan-de-mobilisation-lyceenne-et-de-journee-nationale-daction-du-5-novembre-2026"]]},
+  {"d": "2026-11-28", "who": "g", "date": "Fin novembre", "short": "Le successeur de Parcoursup", "text": "À venir : un comité de réforme réunissant lycéens, enseignants et ministres doit construire le système qui remplacera Parcoursup. Ses conclusions sont attendues d'ici la fin novembre.", "src": [["Ministère de l'Éducation", "https://www.education.gouv.fr/remplacement-de-la-plateforme-parcoursup-plafonnement-du-nombre-d-eleves-par-classe-etat-des-506367"], ["L'Étudiant", "https://www.letudiant.fr/lycee/parcoursup-bati-enseignants-bourses-les-pistes-du-gouvernement-pour-repondre-a-la-mobilisation-lyceenne.html"]], "future": true}
+];
+const PHASES=[
+  {name:"Avant les vacances",from:"2026-09-01",to:"2026-10-17",bg:"var(--p1)",fg:"var(--p1t)",ac:"#4A6286"},
+  {name:"Vacances de la Toussaint",from:"2026-10-18",to:"2026-11-01",bg:"var(--p2)",fg:"var(--p2t)",ac:"#A0814A"},
+  {name:"Après la rentrée",from:"2026-11-02",to:"2026-12-31",bg:"var(--p3)",fg:"var(--p3t)",ac:"#5A7D63"}
+];
+const board=document.getElementById("board"), tip=document.getElementById("tip");
+const H=440, MID=250, STEM=44, CARD_H=86, MIN_STEP=86, PAD=90;
+board.style.height=H+"px";
+const mk=(t,c)=>{const e=document.createElement(t); if(c) e.className=c; return e;};
+const nodes=EVENTS.map(e=>{
+  const ev=mk("div","ev "+e.who+(e.future?" future":""));
+  const stem=mk("div","stem"), dot=mk("div","dot"), card=mk("div","card");
+  card.tabIndex=0; card.setAttribute("role","button"); card.setAttribute("aria-label",e.date+" : "+e.short+". "+e.text);
+  card.innerHTML=`<div class="d">${e.date}</div><div class="t">${e.short}</div>`;
+  ev.append(stem,card,dot); board.appendChild(ev);
+  const n={e,ev,stem,dot,card};
+  const show=()=>{
+        tip.innerHTML=`<div class="td">${e.date}</div><div class="tt">${e.short}</div>${e.text}<div class="ts">Sources : ${e.src.map(x=>x[0]).join(", ")}</div>`;
+    tip.classList.add("show");
+    const r=card.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;
+    const below=vh-r.bottom-12, above=r.top-12;
+    const putBelow = below>=above;
+    tip.style.maxHeight=Math.max(160,(putBelow?below:above)-8)+"px";
+    const th=tip.offsetHeight;
+    tip.style.left=Math.max(8,Math.min(r.left+r.width/2-220,vw-448))+"px";
+    tip.style.top=(putBelow ? r.bottom+10 : r.top-10-th)+"px";
+    nodes.forEach(o=>o.ev.classList.toggle("active",o===n));
+  };
+  const hide=()=>{tip.classList.remove("show"); ev.classList.remove("active");};
+  [card,dot].forEach(el=>{el.addEventListener("mouseenter",show); el.addEventListener("mouseleave",hide);
+    el.addEventListener("click",x=>{x.stopPropagation(); ev.classList.contains("active")?hide():show();});});
+  card.addEventListener("focus",show); card.addEventListener("blur",hide);
+  return n;
+});
+window.addEventListener("scroll",()=>{tip.classList.remove("show");nodes.forEach(n=>n.ev.classList.remove("active"));},true);
+document.addEventListener("click",()=>{tip.classList.remove("show"); nodes.forEach(n=>n.ev.classList.remove("active"));});
+let deco=[];
+function layout(){
+  deco.forEach(d=>d.remove()); deco=[];
+  const vis=nodes.filter(n=>!n.ev.classList.contains("hidden"));
+  const avail=Math.min(document.querySelector(".scroller").clientWidth,1500);
+  const step=Math.max(MIN_STEP,(avail-2*PAD)/Math.max(1,vis.length-1));
+  const W=2*PAD+step*(vis.length-1);
+  board.style.width=W+"px";
+  vis.forEach((n,i)=>{
+    n.up = i%2===0;
+    const x=PAD+i*step; n.x=x;
+    n.ev.style.left=x+"px"; n.ev.style.top="0";
+    n.dot.style.top=MID+"px";
+    if(n.up){ n.stem.style.top=(MID-STEM)+"px"; n.card.style.top=(MID-STEM-CARD_H)+"px"; }
+    else { n.stem.style.top=MID+"px"; n.card.style.top=(MID+STEM)+"px"; }
+    n.stem.style.height=STEM+"px";
+  });
+  PHASES.forEach(p=>{
+    const inP=vis.filter(n=>n.e.d>=p.from && n.e.d<=p.to);
+    if(!inP.length) return;
+    inP.forEach(n=>n.ev.style.color=p.ac);
+    const a=vis.indexOf(inP[0]), b=vis.indexOf(inP[inP.length-1]);
+    const L = a===0 ? 8 : (vis[a-1].x+inP[0].x)/2+3;
+    const R = b===vis.length-1 ? W-8 : (inP[inP.length-1].x+vis[b+1].x)/2-3;
+    const band=mk("div","band"); band.style.left=L+"px"; band.style.width=(R-L)+"px"; band.style.background=p.bg;
+    const lab=mk("div","bandlab"); lab.textContent=p.name; lab.style.left=((L+R)/2)+"px"; lab.style.color=p.fg;
+    board.insertBefore(band,board.firstChild); board.appendChild(lab); deco.push(band,lab);
+  });
+  const axis=mk("div","axis"); axis.style.left="20px"; axis.style.width=(W-56)+"px"; axis.style.top=(MID-2)+"px";
+  board.insertBefore(axis,board.querySelector(".ev")); deco.push(axis);
+}
+window.addEventListener("resize",layout);
+const ol=document.getElementById("srclist");
+EVENTS.forEach(e=>{const li=document.createElement("li"); li.innerHTML=`<b>${e.date}</b> – `+e.src.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(", "); ol.appendChild(li);});
+layout();
+</script>
+</body>
+</html>

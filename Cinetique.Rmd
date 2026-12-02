@@ -1,0 +1,337 @@
+---
+title: "Cinétique — évolution selon les périodes"
+output: html_document
+---
+
+```{r frise-cinetique, echo=FALSE, message=FALSE, warning=FALSE}
+# =============================================================================
+# FRISE + CINÉTIQUE (bloc autonome, à copier-coller tel quel dans un Rmd HTML)
+# Fichiers nécessaires dans le même dossier que le Rmd :
+#   - etude_perception.RData
+#   - frise_macron_gouvernement.html (non modifié, enrichi au moment du Knit)
+# Packages : jsonlite, htmltools
+# Frise chronologique + graphique aligné juste dessous : sous chaque bande de la
+# frise, une barre divergente horizontale par question (et par groupe).
+# Réponses basses (1-2) à gauche, hautes (4-5) à droite, neutre (3) coupé en deux.
+# Menus : période (toute la frise ou une seule), statut, question ;
+# case « Évolution individuelle » (baisse / stable / hausse).
+# =============================================================================
+
+library(jsonlite)
+
+load("etude_perception.RData")
+rep <- merge(legitimite[, c("juge", "ecarte", "complet")],
+             juge_profil[, setdiff(names(juge_profil), c("ecarte", "complet"))], by = "juge")
+rep <- rep[!rep$ecarte & rep$complet, ]
+
+# Libellés courts (menus, titres) : ce que mesure chaque question
+questions <- c(attentes = "Réponses du gouvernement face aux attentes",
+               gestion = "Gestion des manifestations et des blocus",
+               engagement = "Engagement personnel")
+# {P} est remplacé par les trois périodes, chacune dans la couleur de sa bande de la frise
+formulations <- c(
+  attentes = paste("D'après les événements et les réponses du gouvernement présentés dans la frise ci-dessus,",
+                   "êtes-vous d'accord avec l'assertion suivante : {P}, les réponses du",
+                   "gouvernement répondaient aux attentes des lycéen·nes ?"),
+  gestion = paste("Comment jugez-vous la gestion des manifestations et des blocus par le gouvernement",
+                  "durant la période {P} ? (en vous appuyant sur les événements et les réponses",
+                  "du gouvernement présentés dans la frise ci-dessus)"),
+  engagement = "À quel point vous êtes-vous senti·e engagé·e durant la période {P} ?"
+)
+periodes_question <- c("avant les vacances de la Toussaint", "pendant les vacances de la Toussaint", "après la rentrée")
+# Même échelle pour les trois questions dans le questionnaire : 1 = Pas du tout d'accord ... 5 = D'accord
+# Échelles du questionnaire : libellés de la réponse 1 et de la réponse 5
+bornes <- list(attentes = c("Pas du tout d'accord", "Tout à fait d'accord"),
+               gestion = c("Pas du tout satisfaisante", "Pleinement satisfaisante"),
+               engagement = c("Pas du tout engagé·e", "Pleinement engagé·e"))
+periodes <- c(avant = "Avant les vacances", vacances = "Vacances de la Toussaint", rentree = "Après la rentrée")
+couleurs_periodes <- c("#4A6286", "#A0814A", "#5A7D63")   # couleurs des bandes de la frise
+couleurs <- c("1" = "#A3243B", "2" = "#E39AA5", "3" = "#D4D4DC", "4" = "#9497CF", "5" = "#2E3192")
+
+statuts <- c(compare = "Lycéens et étudiants (côte à côte)", tous = "Tous les répondants",
+             lyc = "Lycéens", etu = "Étudiants", autre = "Adultes et parents")
+filtre_statut <- list(tous = rep$statut %in% c("Lycéen·ne", "Étudiant·e", "Autre"),
+                      lyc = rep$statut %in% "Lycéen·ne",
+                      etu = rep$statut %in% "Étudiant·e",
+                      autre = rep$statut %in% "Autre")
+
+# Parts de chaque réponse (1 à 5) par statut, question et période,
+# et évolution individuelle (baisse / stable / hausse) entre deux périodes successives
+donnees <- lapply(filtre_statut, function(f) {
+  x <- rep[f, ]
+  c(list(n = nrow(x)), lapply(setNames(names(questions), names(questions)), function(q) {
+    list(
+      per = lapply(names(periodes), function(p) {
+        tab <- as.numeric(table(factor(x[[paste0(q, "_", p)]], levels = 1:5)))
+        list(parts = tab / sum(tab), n5 = tab[5])
+      }),
+      trans = lapply(list(c("avant", "vacances"), c("vacances", "rentree")), function(pp) {
+        a <- x[[paste0(q, "_", pp[1])]]; b <- x[[paste0(q, "_", pp[2])]]
+        ok <- !is.na(a) & !is.na(b)
+        c(mean(b[ok] < a[ok]), mean(b[ok] == a[ok]), mean(b[ok] > a[ok]))
+      })
+    )
+  }))
+})
+meta <- list(periodes_question = periodes_question, statuts = as.list(statuts),
+             questions = as.list(questions), formulations = as.list(formulations), bornes = bornes,
+             couleurs_periodes = couleurs_periodes, couleurs = as.list(couleurs))
+
+# Frise plus compacte (en-tête réduit, cartes plus étroites) pour tenir dans la largeur d'un écran
+compact <- '
+<style>
+  header { padding: 10px 28px 0 !important; }
+  h1 { font-size: 20px !important; margin: 0 0 2px !important; }
+  .lead { font-size: 12.5px !important; margin: 0 auto 6px !important; }
+  .scroller { padding: 2px 0 6px !important; }
+  .card { width: 120px !important; height: 80px !important; padding: 6px 7px !important; }
+  .card .d { font-size: 10.5px !important; margin-bottom: 2px !important; }
+  .card .t { font-size: 11.5px !important; line-height: 1.25 !important; }
+  .bandlab { top: 8px !important; font-size: 11px !important; }
+</style>'
+menus <- '
+<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;margin:4px 0 2px;font-size:14px;">
+  <label><b>Période :</b> <select id="cin-periode" style="padding:3px 8px;"></select></label>
+  <label><b>Statut :</b> <select id="cin-statut" style="padding:3px 8px;"></select></label>
+  <label><b>Question :</b> <select id="cin-question" style="padding:3px 8px;"></select></label>
+  <label style="cursor:pointer;"><input type="checkbox" id="cin-detail"> <b>Détail des 5 réponses</b></label>
+  <label style="cursor:pointer;"><input type="checkbox" id="cin-evo"> <b>Évolution individuelle</b></label>
+</div>'
+
+script <- r"---(
+<script>
+const CIN = __DONNEES__, META = __META__;
+(function () {
+  const selP = document.getElementById("cin-periode"), selS = document.getElementById("cin-statut"),
+        selQ = document.getElementById("cin-question"), chkE = document.getElementById("cin-evo"),
+        chkD = document.getElementById("cin-detail");
+  // Vue simple : 3 catégories (pas d'accord / neutre / d'accord) ; vue détaillée : 5 réponses
+  const COL3 = {bas: "#A3243B", neutre: "#C9C9D3", haut: "#2E3192"};
+  [["all", "Toute la frise"], ["0", "Avant les vacances (jusqu’au 17 oct.)"],
+   ["1", "Pendant les vacances (18 oct. – 1er nov.)"], ["2", "Après la rentrée (dès le 2 nov.)"]]
+    .forEach(([k, v]) => selP.add(new Option(v, k)));
+  Object.entries(META.statuts).forEach(([k, v]) => selS.add(new Option(v, k)));
+  selQ.add(new Option("Toutes les questions", "all"));
+  Object.entries(META.questions).forEach(([k, v]) => selQ.add(new Option(v, k)));
+
+  const cin = document.getElementById("cin"), board = document.getElementById("board");
+  const COL = META.couleurs, TXT = {"1": "#fff", "2": "#262626", "3": "#262626", "4": "#262626", "5": "#fff"};
+  const NOMS = {lyc: "Lycéens", etu: "Étudiants", tous: "Ensemble", autre: "Adultes et parents"};
+  const PASSAGES = ["Entre avant et pendant les vacances", "Entre pendant les vacances et après la rentrée"];
+  const BARRE = 20, HAUT = 16;               // hauteur d'une barre, en-tête « ← bas | haut → »
+  const pct = v => Math.round(100 * v) + " %";
+  let plot = null;
+  const el = (css, html) => { const e = document.createElement("div"); e.style.cssText = "position:absolute;" + css;
+                              if (html !== undefined) e.innerHTML = html; plot.appendChild(e); return e; };
+  const bloc = (parent, css, html) => { const e = document.createElement("div"); e.style.cssText = css;
+                                        if (html !== undefined) e.innerHTML = html; parent.appendChild(e); return e; };
+
+  // N'affiche dans la frise que les événements de la période choisie
+  function filtrerFrise(p) {
+    nodes.forEach(n => {
+      const ph = PHASES.findIndex(P => n.e.d >= P.from && n.e.d <= P.to);
+      n.ev.classList.toggle("hidden", p !== "all" && ph !== +p);
+    });
+    layout();
+  }
+
+  function seg(k, x, y, w, etiquette) {
+    if (w <= 0) return;
+    el(`left:${x}px;top:${y}px;width:${w}px;height:${BARRE}px;background:${COL[k]};border:1px solid #fff;
+        box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+        font-size:11px;font-weight:700;color:${TXT[k]};overflow:hidden;white-space:nowrap;`,
+       etiquette && w >= 34 ? etiquette : "");
+  }
+
+  // Une barre divergente centrée en cx ; demi-largeur hw = 100 %
+  // Arrondis qui font exactement 100 % (méthode du plus fort reste)
+  function arrondis100(v) {
+    const b = v.map(x => Math.floor(100 * x)), reste = 100 - b.reduce((a, c) => a + c, 0);
+    v.map((x, i) => [100 * x - b[i], i]).sort((a, c) => c[0] - a[0]).slice(0, reste).forEach(([, i]) => b[i]++);
+    return b;
+  }
+
+  function barre(pr, cx, hw, y) {
+    const segs = chkD.checked
+      ? {gauche: [[COL["3"], pr[2] / 2], [COL["2"], pr[1]], [COL["1"], pr[0]]],
+         droite: [[COL["3"], pr[2] / 2], [COL["4"], pr[3]], [COL["5"], pr[4]]]}
+      : {gauche: [[COL3.neutre, pr[2] / 2], [COL3.bas, pr[0] + pr[1]]],
+         droite: [[COL3.neutre, pr[2] / 2], [COL3.haut, pr[3] + pr[4]]]};
+    let x = cx;
+    segs.gauche.forEach(([c, v]) => { const w = v * hw; x -= w; segc(c, x, y, w); });
+    x = cx;
+    segs.droite.forEach(([c, v]) => { const w = v * hw; segc(c, x, y, w); x += w; });
+    // Les trois totaux : pas d'accord (gauche), neutre (centre), d'accord (droite) = 100 %
+    const [tb, tn, th] = arrondis100([pr[0] + pr[1], pr[2], pr[3] + pr[4]]);
+    el(`left:${cx - hw - 50}px;width:46px;top:${y}px;line-height:${BARRE}px;text-align:right;font-weight:800;
+        font-size:12.5px;color:${COL3.bas};`, tb + " %");
+    el(`left:${cx + hw + 4}px;width:46px;top:${y}px;line-height:${BARRE}px;text-align:left;font-weight:800;
+        font-size:12.5px;color:${COL3.haut};`, th + " %");
+    if (pr[2] * hw >= 34)        // assez de place : dans la partie neutre
+      el(`left:${cx - 25}px;width:50px;top:${y}px;line-height:${BARRE}px;text-align:center;font-size:11.5px;
+          font-weight:800;color:#3a3a3a;`, tn + " %");
+    else                         // sinon : juste sous la ligne centrale
+      el(`left:${cx - 17}px;width:34px;top:${y + BARRE + 1}px;line-height:12px;text-align:center;font-size:10px;
+          font-weight:700;color:#555;background:rgba(255,255,255,.95);border-radius:6px;`, tn + " %");
+  }
+
+  function segc(c, x, y, w) {
+    if (w <= 0) return;
+    el(`left:${x}px;top:${y}px;width:${w}px;height:${BARRE}px;background:${c};border:1px solid #fff;box-sizing:border-box;`);
+  }
+
+  // Étiquette d'évolution individuelle (baisse / stable / hausse) pour un passage
+  // Évolution individuelle d'un passage : une petite barre à 100 % par groupe
+  // (rouge = moins d'accord qu'avant, gris = réponse inchangée, bleu = plus d'accord ;
+  //  pour l'engagement : moins engagé·e / plus engagé·e)
+  const MOTS_EVO = {attentes: ["moins d'accord", "plus d'accord"], gestion: ["moins satisfait·e", "plus satisfait·e"],
+                    engagement: ["moins engagé·e", "plus engagé·e"]};
+  function etiquetteEvolution(x, y, groupes, q, passage, titre) {
+    const [moins, plus] = MOTS_EVO[q];
+    const LARG = 200;
+    const lignes = groupes.map(g => {
+      const parts = arrondis100(CIN[g][q].trans[passage]);
+      const segments = [[COL3.bas, parts[0]], [COL3.neutre, parts[1]], [COL3.haut, parts[2]]].map(([c, v]) =>
+        `<span style="display:inline-block;width:${v / 100 * LARG}px;height:15px;line-height:15px;background:${c};
+          color:${c === COL3.neutre ? "#333" : "#fff"};font-size:10.5px;font-weight:700;text-align:center;
+          overflow:hidden;vertical-align:middle;">${v / 100 * LARG >= 26 ? v + " %" : ""}</span>`).join("");
+      return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0;">
+        ${groupes.length > 1 ? `<span style="width:56px;text-align:right;font-size:10.5px;color:#555;">${NOMS[g]}</span>` : ""}
+        <span style="display:inline-flex;border-radius:3px;overflow:hidden;">${segments}</span></div>`;
+    });
+    el(`left:${x - 170}px;width:340px;top:${y}px;background:#fff;border:1px solid #ddd;border-radius:8px;
+        padding:3px 6px 4px;box-sizing:border-box;text-align:center;white-space:nowrap;
+        box-shadow:0 1px 3px rgba(0,0,0,.06);`,
+       `<div style="font-size:10.5px;color:#444;font-weight:600;margin-bottom:1px;">${titre} <span style="font-weight:400;color:#777">(mêmes personnes)</span></div>` +
+       lignes.join("") +
+       `<div style="font-size:10px;margin-top:1px;color:#666;"><b style="color:${COL3.bas}">${moins}</b> ·
+        <b style="color:#777">inchangé</b> · <b style="color:${COL3.haut}">${plus}</b></div>`);
+  }
+
+  function dessiner() {
+    const s = selS.value, p = selP.value, evo = chkE.checked;
+    const groupes = s === "compare" ? ["lyc", "etu"] : [s];
+    const qs = selQ.value === "all" ? Object.keys(META.questions) : [selQ.value];
+    const periodesVues = p === "all" ? [0, 1, 2] : [+p];
+    const W = parseFloat(board.style.width) || 1000;
+    const largeurVue = document.querySelector(".scroller").clientWidth;
+    cin.innerHTML = ""; cin.style.width = W + "px";
+
+    bloc(cin, `width:${largeurVue}px;text-align:center;font-size:12px;color:#777;margin:0 0 2px;`,
+         groupes.map(g => (s === "compare" ? NOMS[g] : META.statuts[s]) + " : n = " + CIN[g].n).join(" · "));
+
+    const bandes = [...board.querySelectorAll(".band")]
+      .map(e => ({L: parseFloat(e.style.left), w: parseFloat(e.style.width)})).sort((a, c) => a.L - c.L);
+    const hw = Math.min(280, Math.min(...bandes.map(x => x.w)) / 2 - 56);   // même échelle pour les périodes affichées
+    const ligne = BARRE + 27;                                    // étiquette du groupe + barre + % neutre éventuel
+    const hEvo = evo ? 16 + 19 * groupes.length + 22 : 0;                    // hauteur des étiquettes d'évolution
+    const notes = [];
+
+    qs.forEach((q, iq) => {
+      const b = META.bornes[q], dernier = iq === qs.length - 1;
+      bloc(cin, `width:${largeurVue}px;text-align:center;font-size:14.5px;font-weight:600;color:#222;
+                 line-height:1.4;margin:${iq ? 10 : 2}px auto 2px;padding:0 20px;box-sizing:border-box;`,
+           META.formulations[q].replace("{P}", periodesVues.map(i =>
+             `<span style="color:${META.couleurs_periodes[i]}">${META.periodes_question[i]}</span>`).join(" / ")));
+
+      const basBarres = HAUT + groupes.length * ligne;
+      plot = bloc(cin, `position:relative;width:${W}px;height:${basBarres + (dernier ? 18 : 4) + hEvo}px;`);
+
+      bandes.forEach((bande, j) => {
+        const i = periodesVues[j], cx = bande.L + bande.w / 2;
+        if (i === undefined) return;
+        el(`left:${bande.L}px;width:${bande.w}px;top:0;height:${basBarres + 2}px;
+            background:${META.couleurs_periodes[i]}0D;border-radius:8px;`);
+        [-1, -0.5, 0.5, 1].forEach(v => el(`left:${cx + v * hw}px;top:${HAUT - 2}px;height:${basBarres - HAUT + 2}px;
+            border-left:1px dashed #d8d8d8;`));
+        el(`left:${cx - 1}px;top:${HAUT - 3}px;height:${basBarres - HAUT + 4}px;border-left:2px solid #3a3a3a;`);
+        el(`left:${cx - hw - 60}px;width:${hw + 54}px;top:0;text-align:right;font-size:10.5px;font-weight:700;
+            white-space:nowrap;color:${COL["1"]};`, "← " + b[0]);
+        el(`left:${cx + 6}px;width:${hw + 54}px;top:0;text-align:left;font-size:10.5px;font-weight:700;
+            white-space:nowrap;color:${COL["5"]};`, b[1] + " →");
+        groupes.forEach((g, r) => {
+          const y = HAUT + r * ligne;
+          el(`left:${cx - hw - 50}px;width:140px;top:${y}px;text-align:left;font-size:10.5px;
+                                      font-weight:600;color:#555;`, NOMS[g]);
+          barre(CIN[g][q].per[i].parts, cx, hw, y + 13);
+        });
+        if (dernier) [-1, -0.5, 0, 0.5, 1].forEach(v => el(`left:${cx + v * hw - 20}px;width:40px;
+            top:${basBarres + hEvo + 3}px;text-align:center;font-size:10px;color:#999;`, Math.abs(v * 100) + " %"));
+
+        // Une seule période : évolution depuis la précédente (à gauche) et vers la suivante (à droite)
+        if (evo && p !== "all") {
+          const y = basBarres + 6;
+          if (i > 0) etiquetteEvolution(bande.L + 175, y, groupes, q, i - 1, PASSAGES[i - 1]);
+          if (i < 2) etiquetteEvolution(bande.L + bande.w - 175, y, groupes, q, i, PASSAGES[i]);
+        }
+      });
+
+      // Toute la frise : évolution à la frontière entre deux périodes
+      if (evo && p === "all") for (let j = 0; j < bandes.length - 1; j++) {
+        const xb = (bandes[j].L + bandes[j].w + bandes[j + 1].L) / 2;
+        etiquetteEvolution(xb, basBarres + 6, groupes, q, j, PASSAGES[j]);
+      }
+
+      // Réponse 5 quasi absente : une ligne par question, avec le décompte par période
+      const rares = groupes.filter(g => Math.max(...periodesVues.map(i => CIN[g][q].per[i].n5)) <= 2);
+      if (rares.length) notes.push(`${META.questions[q]} — nombre de réponses 5 (${b[1]}), ` +
+        periodesVues.map(i => ["avant", "pendant", "après"][i]).join(" / ") + " : " +
+        rares.map(g => (groupes.length > 1 ? NOMS[g] + " " : "") +
+          periodesVues.map(i => CIN[g][q].per[i].n5).join(" / ")).join(" ; ") + ".");
+    });
+
+    // Légende et remarques
+    bloc(cin, `width:${largeurVue}px;text-align:center;font-size:12px;margin-top:6px;`,
+       (chkD.checked
+         ? ["1", "2", "3", "4", "5"].map(k => `<span style="display:inline-flex;align-items:center;margin:0 7px;">
+             <span style="width:13px;height:13px;background:${COL[k]};margin-right:5px;display:inline-block"></span>${k}</span>`).join("") +
+           `<span style="margin-left:10px;color:#555">1 = réponse la plus basse · 5 = la plus haute</span>`
+         : [[COL3.bas, "Réponses 1-2"], [COL3.neutre, "Réponse 3 (milieu)"], [COL3.haut, "Réponses 4-5"]]
+             .map(([c, l]) => `<span style="display:inline-flex;align-items:center;margin:0 9px;">
+               <span style="width:13px;height:13px;background:${c};margin-right:5px;display:inline-block"></span>${l}</span>`).join("")) +
+       `<br><span style="color:#555">Les trois pourcentages de chaque barre (gauche, centre, droite) font 100 %. ` +
+       `Les libellés des réponses 1 et 5 de chaque question sont indiqués au-dessus de ses barres.</span>` +
+       (evo ? `<br><span style="color:#555">Évolution individuelle : on suit les mêmes personnes d'une période à l'autre ; ` +
+         `chaque petite barre indique la part de personnes dont la réponse a baissé, n'a pas changé ou a augmenté ` +
+         `par rapport à la période précédente ; total 100 %.</span>` : ""));
+    groupes.forEach(g => { if (CIN[g].n < 30) notes.push(`Effectif faible (n = ${CIN[g].n}) : à interpréter avec prudence.`); });
+    if (notes.length) bloc(cin, `width:${largeurVue}px;text-align:center;font-size:11.5px;font-weight:700;
+                                 color:${COL["1"]};margin:3px 0 2px;`, notes.join("<br>"));
+
+    if (window.frameElement) window.frameElement.style.height = document.body.offsetHeight + 20 + "px";
+  }
+
+  selP.addEventListener("change", () => { filtrerFrise(selP.value); dessiner(); });
+  [selS, selQ, chkE, chkD].forEach(e => e.addEventListener("change", dessiner));
+  window.addEventListener("resize", dessiner);   // après le recalcul de la frise
+  dessiner();
+})();
+</script>
+)---"
+script <- sub("__DONNEES__", toJSON(donnees, auto_unbox = TRUE, digits = 6), script, fixed = TRUE)
+script <- sub("__META__", toJSON(meta, auto_unbox = TRUE), script, fixed = TRUE)
+
+frise <- paste(readLines("frise_macron_gouvernement.html", encoding = "UTF-8", warn = FALSE), collapse = "\n")
+frise <- sub("const H=440, MID=250, STEM=44, CARD_H=86, MIN_STEP=86, PAD=90",
+             "const H=310, MID=180, STEM=22, CARD_H=80, MIN_STEP=62, PAD=68", frise, fixed = TRUE)
+# Dates des périodes dans les titres des bandes (mêmes bornes que les données de la frise)
+frise <- sub('name:"Avant les vacances"', 'name:"Avant les vacances · jusqu’au 17 oct."', frise, fixed = TRUE)
+frise <- sub('name:"Vacances de la Toussaint"', 'name:"Vacances de la Toussaint · 18 oct. – 1er nov."', frise, fixed = TRUE)
+frise <- sub('name:"Après la rentrée"', 'name:"Après la rentrée · rentrée le 2 nov."', frise, fixed = TRUE)
+frise <- sub("</head>", paste0(compact, "\n</head>"), frise, fixed = TRUE)
+frise <- sub("</header>", paste0(menus, "\n</header>"), frise, fixed = TRUE)
+frise <- sub('<div class="board" id="board"></div></div>',
+             '<div class="board" id="board"></div><div id="cin" style="position:relative;margin:4px auto 0;"></div></div>',
+             frise, fixed = TRUE)
+frise <- sub('<div class="srch">Sources</div><ol id="srclist"></ol>',
+             '<details><summary class="srch" style="cursor:pointer">Sources</summary><ol id="srclist"></ol></details>',
+             frise, fixed = TRUE)
+frise <- sub("</body>", paste0(script, "\n</body>"), frise, fixed = TRUE)
+
+# Affichage : page élargie (la frise tient sans défilement horizontal) + cadre de la frise.
+# browsable() : s'affiche aussi dans le Viewer de RStudio quand on lance le bloc (Run).
+htmltools::browsable(htmltools::tagList(
+  htmltools::tags$style(".main-container { max-width: 1500px; }"),
+  htmltools::tags$iframe(srcdoc = frise, scrolling = "no", style = "width:100%; height:900px; border:none;")
+))
+```

@@ -1,0 +1,98 @@
+---
+title: "Revendications selon le profil"
+description: "Les revendications choisies diffèrent-elles selon le statut, le milieu social, le secteur ou la bourse ?"
+---
+
+```{r}
+#| include: false
+source("R/commun.R")
+```
+
+Cette page croise les deux parties de l'étude : le **classement des revendications** (voir [Classement](classement.qmd)) et le **profil des répondants** (voir [Profil des répondants](repondants.qmd)). Pour chaque lycéen·ne ou étudiant·e, le score d'une revendication est la part des comparaisons où elle a été choisie quand elle était proposée. On compare ensuite ces scores entre groupes (moyenne et intervalle de confiance à 95 %), avec un test par revendication (Wilcoxon pour deux groupes, Kruskal-Wallis au-delà) et une correction de Holm pour les dix tests.
+
+```{r}
+#| include: false
+scores$statut2 <- as.character(scores$statut)
+coul_lyc_etu <- couleurs_statut[lyc_etu]
+```
+
+## Lycéens et étudiants
+
+La @fig-pref-statut compare les lycéen·ne·s et les étudiant·e·s : `r diff_txt("statut2")`.
+
+```{r}
+#| label: fig-pref-statut
+#| fig-cap: "Part des comparaisons où chaque revendication est choisie, selon le statut (moyenne et IC 95 %)"
+#| fig-height: 5
+fig_pref("statut2", coul_lyc_etu, "Statut")
+```
+
+```{r}
+#| label: tbl-pref-statut
+#| tbl-cap: "Score moyen des revendications selon le statut (test de Wilcoxon ; p ajustée par la méthode de Holm)"
+tab_pref("statut2", coul_lyc_etu)
+```
+
+## Profil du ménage
+
+**Profils et revendications.** La @fig-pref-profil compare le choix des revendications entre les cinq profils : `r diff_txt("menage")`. Le gradient est net pour la rénovation des établissements, plus choisie par les enfants de cadres (`r S("R01", "Deux parents cadres")`) que par ceux des classes populaires (`r S("R01", "Classes populaires")`). À l'inverse, le repas à 1 € est bien plus choisi par les classes populaires (`r S("R07", "Classes populaires")` contre `r S("R07", "Deux parents cadres")` pour les enfants de deux cadres). Les préoccupations matérielles immédiates passent donc avant les conditions d'études chez les répondants les plus modestes. Ce résultat repose cependant sur un petit groupe et n'est plus significatif après correction pour tests multiples (@tbl-pref-profil).
+
+```{r}
+#| label: fig-pref-profil
+#| fig-cap: "Part des comparaisons où la revendication est choisie"
+#| fig-height: 6
+fig_pref("menage", couleurs_menage, "Profil") +
+  theme(plot.title = element_blank())
+```
+
+```{r}
+#| label: tbl-pref-profil
+#| tbl-cap: "Score moyen des revendications selon le profil du ménage (test de Kruskal-Wallis ; p ajustée par la méthode de Holm)"
+tab_pref("menage", couleurs_menage)
+```
+
+## Milieu économique
+
+Avec l'indice synthétique en trois classes, la @fig-pref-milieu compare le choix des revendications selon le milieu économique : `r diff_txt("milieu")` (détail dans le @tbl-pref-milieu).
+
+```{r}
+#| label: fig-pref-milieu
+#| fig-cap: "Part des comparaisons où chaque revendication est choisie, selon le milieu économique (moyenne et IC 95 %)"
+#| fig-height: 5
+fig_pref("milieu", couleurs_milieu, "Milieu")
+```
+
+```{r}
+#| label: tbl-pref-milieu
+#| tbl-cap: "Score moyen des revendications selon le milieu économique (test de Kruskal-Wallis ; p ajustée par la méthode de Holm)"
+tab_pref("milieu", couleurs_milieu)
+```
+
+## Établissement public ou privé
+
+Pour le choix des revendications (@fig-pref-secteur), `r diff_txt("secteur2")`.
+
+```{r}
+#| label: fig-pref-secteur
+#| fig-cap: "Part des comparaisons où chaque revendication est choisie, selon le secteur de l'établissement (moyenne et IC 95 %)"
+#| fig-height: 5
+fig_pref("secteur2", couleurs_secteur, "Secteur")
+```
+
+## Boursiers et non-boursiers
+
+Les boursiers pourraient accorder plus d'importance aux revendications qui les concernent directement (bourses et APL, repas à 1 €, logement étudiant). La @fig-pref-boursier et le @tbl-pref-boursier montrent que `r diff_txt("boursier2", noms = c(Oui = "boursiers", Non = "non-boursiers"))`.
+
+```{r}
+#| label: fig-pref-boursier
+#| fig-cap: "Part des comparaisons où chaque revendication est choisie, selon le statut de boursier (moyenne et IC 95 %)"
+#| fig-height: 5
+fig_pref("boursier2", couleurs_bours, "Boursier·e")
+```
+
+```{r}
+#| label: tbl-pref-boursier
+#| tbl-cap: "Score moyen des revendications selon le statut de boursier (test de Wilcoxon ; p ajustée par la méthode de Holm)"
+tab_pref("boursier2", couleurs_bours) |>
+  set_header_labels(Oui = "Boursier·e", Non = "Non boursier·e")
+```
