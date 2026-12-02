@@ -85,6 +85,6 @@ Le détail du filtre de légitimité et des effectifs à chaque étape est donn�
 | [Modèles mathématiques](pages/modeles.qmd) | Les modèles de Bradley-Terry et de Thurstone : formulation, hypothèses, estimation, lecture |
 | [Classement](pages/croisements.qmd) | Le classement selon le profil des répondants : exploration interactive et covariables à effet significatif |
 | [Période et engagement](pages/periode.qmd) | Attentes, gestion et engagement avant, pendant et après les vacances |
-| [Analyse textuelle](pages/textes.qmd) | Analyse des réponses à la question ouverte de fin de questionnaire |
+| [Analyse textuelle](pages/analyse_textuelle.qmd) | Les six grandes familles de mesures proposées (AFC et classification), avec des réponses typiques ; analyse arrêtée au 18/11/2026 |
 | [Conclusion](pages/conclusion.qmd) | Classement, profils et limites |
 | [Annexes](pages/annexes.qmd) | Annexes A, B, C de la partie Période, détail du modèle de Bradley-Terry, tableaux de synthèse, méthode |

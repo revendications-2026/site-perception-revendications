@@ -120,7 +120,12 @@ lire_objets <- function(f) {
     if (is.null(o)) next
     if (is.null(names(o))) out <- c(out, o) else out <- c(out, list(o))
   }
-  Filter(function(o) !is.null(o$task) || !is.null(o$tache), out)
+  out <- Filter(function(o) !is.null(o$task) || !is.null(o$tache), out)
+  # Numéro du résultat JATOS, lu dans le chemin de l'export (« study_result_1311604/... »).
+  # Il croît avec la date de passation : il sert à figer l'analyse textuelle (pages/analyse_textuelle.qmd).
+  num <- regmatches(f, regexpr("(?<=study_result_)[0-9]+", f, perl = TRUE))
+  if (length(num) == 1) out <- lapply(out, function(o) { o$numero_resultat <- as.integer(num); o })
+  out
 }
 objs <- unique(unlist(lapply(fichiers, lire_objets), recursive = FALSE))
 format <- "inconnu"
@@ -202,6 +207,7 @@ traiter_v4 <- function(objs) {
   if (!"jatos_resultat" %in% names(d)) d$jatos_resultat <- NA_character_
   if (!"jatos_worker"   %in% names(d)) d$jatos_worker   <- NA_character_
   if (!"version"        %in% names(d)) d$version        <- NA_character_
+  if (!"numero_resultat" %in% names(d)) d$numero_resultat <- NA_integer_
   d <- d |> rename(code_participant = participant) |>
     mutate(participant = dplyr::coalesce(as.character(jatos_resultat), as.character(code_participant)),
            .ordre = row_number())
@@ -216,7 +222,7 @@ traiter_v4 <- function(objs) {
   # profil : toutes les pages de questions, dernière version validée de chaque page
   taches_structure <- c("consentement", "lecture", "consigne_paires", "paire", "fin", "appareil")
   colonnes_techniques <- c("code_participant", "participant", "jatos_worker", "jatos_resultat", "version",
-    "n_paires", "mode_paires", "ecran_largeur", "mobile", "tache", "etape", "passage", "action",
+    "numero_resultat", "n_paires", "mode_paires", "ecran_largeur", "mobile", "tache", "etape", "passage", "action",
     "temps_reponse_ms", "temps_total_ms", "response", "trial_type", "trial_index", "plugin_version",
     "time_elapsed", ".ordre", "consentement")
   quest <- d |> filter(!tache %in% taches_structure, action == "suivant") |>
@@ -239,7 +245,8 @@ traiter_v4 <- function(objs) {
   fin <- d |> filter(tache == "fin" | (tache %in% c("avis", "question_texte") & action == "suivant")) |>
     distinct(participant) |> mutate(a_fin = TRUE)
   appareil <- d |> group_by(participant) |>
-    summarise(version = first(na.omit(version)), worker_id = as.character(first(jatos_worker)),
+    summarise(version = first(na.omit(version)), numero_resultat = first(na.omit(numero_resultat)),
+              worker_id = as.character(first(jatos_worker)),
               mobile = first(mobile), largeur = first(ecran_largeur),
               duree_totale_s = round(sum(temps_reponse_ms, na.rm = TRUE) / 1000),
               n_retours = sum(action == "retour", na.rm = TRUE), .groups = "drop")
@@ -316,7 +323,7 @@ participants_tous <- participants     # y compris incomplets (pour le fichier du
 participants <- filter(participants, complet)
 essais       <- filter(essais, participant %in% juges)
 profils      <- filter(res$profils, participant %in% juges)
-qualite <- c("version", "worker_id", "duree_totale_s", "complet", "mobile", "largeur", "hauteur", "temps_lecture_ms",
+qualite <- c("version", "numero_resultat", "worker_id", "duree_totale_s", "complet", "mobile", "largeur", "hauteur", "temps_lecture_ms",
              "rt_median_ms", "n_rt_tres_court", "n_onglet_quitte", "part_choix_droite", "n_retours",
              "n_reponses_modifiees", "a_verifier")
 

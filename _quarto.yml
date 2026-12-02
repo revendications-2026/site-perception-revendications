@@ -9,7 +9,7 @@ project:
     - pages/modeles.qmd
     - pages/croisements.qmd
     - pages/periode.qmd
-    - pages/textes.qmd
+    - pages/analyse_textuelle.qmd
     - pages/conclusion.qmd
     - pages/annexes.qmd
     - pages/06_bradley_terry.Rmd
@@ -40,7 +40,7 @@ website:
         text: Classement
       - href: pages/periode.qmd
         text: Période
-      - href: pages/textes.qmd
+      - href: pages/analyse_textuelle.qmd
         text: Analyse textuelle
       - href: pages/conclusion.qmd
         text: Conclusion

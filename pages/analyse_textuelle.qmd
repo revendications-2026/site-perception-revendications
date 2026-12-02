@@ -1,35 +1,55 @@
 ---
 title: "Ce que les jeunes attendent du gouvernement"
-subtitle: "Analyse des réponses à la question ouverte"
-description: "Analyse textuelle des réponses à la question ouverte de fin de questionnaire (AFC et classification des réponses)."
+description: "Analyse textuelle des réponses à la question ouverte : vocabulaire, grandes familles de mesures, différences entre lycéen·nes et étudiant·es."
 ---
 
-
 ```{r}
-#| label: setup-textes
+#| label: setup
 #| include: false
-library(dplyr)
+source("scripts/commun.R")
 library(tidyr)
 library(stringi)
-library(ggplot2)
-library(FactoMineR)
 library(factoextra)
 library(knitr)
 
-source("scripts/commun.R")   # données du site (questionnaires complets uniquement)
-theme_set(theme_minimal(base_size = 12))
+# ---- Analyse figée ------------------------------------------------------------
+# Les thèmes ci-dessous ont été nommés et commentés à la main. Une classification
+# refaite sur de nouvelles réponses changerait les numéros et le contenu des classes :
+# le texte deviendrait faux. L'analyse porte donc toujours sur les mêmes réponses,
+# celles reçues jusqu'au résultat JATOS n° seuil_resultat (export du 18/11/2026).
+# Pour inclure de nouvelles réponses : augmenter ce numéro, puis RELIRE et réécrire
+# les noms des thèmes (noms_themes) et tous les paragraphes d'interprétation.
+seuil_resultat <- 1321452
+date_seuil     <- "18/11/2026"
 
-reponses <- juge_fusionne |>
+analyse_figee <- "numero_resultat" %in% names(rep) && any(!is.na(rep$numero_resultat))
+reponses <- rep
+if (analyse_figee)
+  reponses <- filter(reponses, !is.na(numero_resultat) & numero_resultat <= seuil_resultat)
+reponses <- reponses |>
   filter(!is.na(mesures_gouvernement), trimws(mesures_gouvernement) != "") |>
-  select(juge, statut, texte = mesures_gouvernement)
+  select(juge = participant, statut, texte = mesures_gouvernement)
 
-n_txt <- nrow(reponses)
-n_stat <- table(reponses$statut)
+n_rep <- nrow(reponses)
+n_stat <- table(factor(reponses$statut, levels = names(couleurs_statut)))
 ```
 
 ```{r}
+#| label: avertissement
+#| results: asis
+if (!analyse_figee)
+  cat("::: {.callout-warning}\n## Analyse non figée\nLe numéro de résultat JATOS est absent des données :",
+      "l'analyse porte sur toutes les réponses reçues, et les commentaires ci-dessous peuvent ne plus",
+      "correspondre aux thèmes affichés.\n:::\n")
+```
+
+::: {.callout-note appearance="simple"}
+## Une analyse arrêtée au `r date_seuil`
+Contrairement au reste du site, cette page n'intègre pas les nouvelles réponses : elle porte sur les **`r n_rep` réponses** à la question ouverte reçues jusqu'au `r date_seuil`. Les thèmes ont été nommés et commentés à la lecture des réponses ; les recalculer sur de nouvelles données en changerait le découpage.
+:::
+
+```{r}
 #| label: traitement
-#| include: false
 # ---- Découpage en mots ------------------------------------------------------
 reponses$txt <- reponses$texte |>
   stri_trans_general("Latin-ASCII") |> tolower() |>
@@ -59,7 +79,7 @@ mots <- reponses |>
   distinct(juge, mot)                                  # 1 fois par réponse
 
 freq_mots <- mots |> count(mot, sort = TRUE, name = "n") |>
-  mutate(pct = 100 * n / n_txt)
+  mutate(pct = 100 * n / n_rep)
 
 # ---- Tableau lexical + AFC ---------------------------------------------------
 mots_frequents <- freq_mots |> filter(n >= 10) |> pull(mot)
@@ -119,11 +139,11 @@ citations <- function(classes_k, n = 3, max_car = 350) {
 
 ## Introduction
 
-À la fin du questionnaire, les répondants pouvaient indiquer librement les mesures que le gouvernement devrait prendre. **`r n_txt` personnes ont répondu** à cette question (`r n_stat[["Lycéen·ne"]]` lycéen·nes, `r n_stat[["Étudiant·e"]]` étudiant·es et `r n_stat[["Autre"]]` autres). Les réponses vont de quelques mots à de véritables programmes en plusieurs points.
+À la fin du questionnaire, les répondants pouvaient indiquer librement les mesures que le gouvernement devrait prendre. **`r n_rep` personnes ont répondu** à cette question (`r n_stat[["Lycéen·ne"]]` lycéen·nes, `r n_stat[["Étudiant·e"]]` étudiant·es et `r n_stat[["Autre"]]` autres). Les réponses vont de quelques mots à de véritables programmes en plusieurs points.
 
 Ce rapport présente les mots les plus employés, puis les grands thèmes qui se dégagent des réponses, et enfin les différences entre lycéen·nes et étudiant·es.
 
-## Note méthodologique {.unnumbered}
+## Note méthodologique
 
 Les réponses ont été découpées en mots, après suppression des mots grammaticaux et regroupement des formes au singulier et au pluriel. Chaque mot est compté une fois par réponse. On a retenu les mots présents dans au moins 10 réponses (`r ncol(tab)` mots) et les réponses contenant au moins deux de ces mots (`r nrow(tab)` réponses). Les thèmes ont été obtenus par une analyse factorielle des correspondances (AFC) du tableau réponses × mots, suivie d'une classification ascendante hiérarchique sur les 5 premiers axes. Chaque thème a été nommé à partir de ses mots sur-représentés et de ses réponses les plus typiques.
 
@@ -142,13 +162,13 @@ freq_mots |>
   labs(x = "% des réponses", y = NULL)
 ```
 
-Le @fig-mots recense les mots les plus employés par les répondants, par pourcentage de présence dans les affirmations textuelles. Le mot le plus employé est **« éducation »**, présent dans `r pct_mot("education")` % des réponses. Viennent ensuite les **acteurs** du système : étudiants (`r pct_mot("etudiant")` %), élèves, professeurs, lycéens. Le **« système »** scolaire (`r pct_mot("systeme")` %) est souvent mis en avant dans les réponses, étant un mot englobant plusieurs sujets liés à l'éducation, mis en cause comme un "tout". **Parcoursup** est cité dans `r pct_mot("parcoursup")` % des réponses, souvent pour en demander la suppression ou la refonte.
+La @fig-mots recense les mots les plus employés par les répondants, par pourcentage de présence dans les affirmations textuelles. Le mot le plus employé est **« éducation »**, présent dans `r pct_mot("education")` % des réponses. Viennent ensuite les **acteurs** du système : étudiants (`r pct_mot("etudiant")` %), élèves, professeurs, lycéens. Le **« système »** scolaire (`r pct_mot("systeme")` %) est souvent mis en avant dans les réponses, étant un mot englobant plusieurs sujets liés à l'éducation, mis en cause comme un "tout". **Parcoursup** est cité dans `r pct_mot("parcoursup")` % des réponses, souvent pour en demander la suppression ou la refonte.
 
 Les **moyens** (argent, budget, moyens) et les **revendications** du mouvement reviennent aussi très souvent : les répondants attendent à la fois des investissements et une réponse politique aux demandes exprimées.
 
 ## Six grandes familles de mesures
 
-En regroupant par classification les réponses qui emploient un vocabulaire proche, on obtient six thèmes (`r n_class` réponses classées sur **`r n_txt`** ; les réponses trop courtes ne peuvent pas être rattachées à un thème).
+En regroupant par classification les réponses qui emploient un vocabulaire proche, on obtient six thèmes (`r n_class` réponses classées sur **`r n_rep`** ; les réponses trop courtes ne peuvent pas être rattachées à un thème).
 
 ```{r}
 #| label: fig-themes
@@ -250,7 +270,7 @@ tab_statut <- classees |>
 
 ggplot(tab_statut, aes(x = pct, y = theme, fill = statut)) +
   geom_col(position = position_dodge(width = 0.8), width = 0.75) +
-  scale_fill_manual(values = c("Lycéen·ne" = "#E69F00", "Étudiant·e" = "#0072B2")) +
+  scale_fill_manual(values = couleurs_statut) +
   labs(x = "% des réponses classées", y = NULL, fill = NULL) +
   theme(legend.position = "top")
 

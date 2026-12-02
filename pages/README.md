@@ -10,7 +10,7 @@ Le texte et les calculs viennent du document de classe *Doc_mere_complet.qmd*, d
 | `modeles.qmd` | Modèles mathématiques | Bradley-Terry et Thurstone, présentation générale |
 | `croisements.qmd` | Classement | 7. Classement selon les covariables |
 | `periode.qmd` | Période | 5. Évolution de la perception |
-| `textes.qmd` | Analyse textuelle | analyse textuelle d'Anatole |
+| `analyse_textuelle.qmd` | Analyse textuelle | analyse textuelle d'Anatole (figée au 18/11/2026) |
 | `conclusion.qmd` | Conclusion | 8. Conclusion |
 | `annexes.qmd` | Annexes › Annexes A, B, C : période | annexes A, B, C |
 | `06_bradley_terry.Rmd` | Annexes › Modèle de Bradley-Terry : détail | document de classe séparé |
