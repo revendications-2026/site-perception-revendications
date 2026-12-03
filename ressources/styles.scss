@@ -275,3 +275,7 @@ body.page-annexe main { font-size: 1.125rem; }
   blockquote { border-left-color: #000; }
   img, figure, .tabwid { break-inside: avoid; }
 }
+
+/* Frise interactive (Période) : pleine largeur, jamais rognée */
+.cell-output-display:has(> .frise-cadre) { overflow: visible; }
+.frise-cadre { max-width: 1500px; margin: 10px auto; }

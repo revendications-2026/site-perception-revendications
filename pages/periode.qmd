@@ -222,6 +222,7 @@ La frise ci-dessous est celle qui a été montrée aux répondants ; sous chaque
 ```{r}
 #| label: cin-interactif
 #| echo: false
+#| column: screen-inset
 local(envir = ana, {
   # Frise interactive : affichée seulement si Cinetique.Rmd est présent à côté de ce document ;
   # sinon, simple lien vers la version en ligne.
@@ -258,7 +259,7 @@ local(envir = ana, {
   frise <- tryCatch(env$frise, error = function(e) NULL)
   if (is.null(frise)) return(lien)
   htmltools::div(
-    style = "width: min(1500px, 96vw); position: relative; left: 50%; transform: translateX(-50%); margin: 10px 0;",
+    class = "frise-cadre",
     htmltools::tags$iframe(srcdoc = frise, scrolling = "no", style = "width: 100%; height: 900px; border: none;"))
 })
 ```
